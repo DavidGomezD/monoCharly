@@ -537,7 +537,11 @@ Lección: cuando cambies el tamaño de un sprite, revisa todo lo que asumía el 
 
 **Qué cambió**
 - `public/assets/sprites/dog-terrier.png`, `dog-chihuahua.png`, `dog-bulldog.png`: una hoja por raza,
-  **9 cuadros de 50x42**. Recortadas de `docs/arte/perros-hoja-original.jpg`.
+  **9 cuadros de 52x44**. Recortadas de `docs/arte/perros-hoja-v3.jpg` (versión mejorada).
+  Se probaron tres versiones del arte: la v1 (fondo gris), la v2 (con un **cuadriculado pintado** que imitaba
+  transparencia: difícil de quitar porque el terrier también es blanco) y la v3 (**fondo morado liso**).
+  La v3 quedó más limpia: un fondo de un color que no aparece en los personajes se separa sin errores.
+  Consejo para generar arte: pide fondo liso de un color que no usen los personajes (o PNG con transparencia real).
 - El **sabueso** se reemplazó por el **chihuahua** (en `theme.ts`, `assets.ts` y la figura provisional).
 - `src/assets.ts`: nuevo orden de cuadros y animaciones `trapped` y `roll` por raza.
 - `src/objects/Enemy.ts`: cada perro usa **su propia bola** (con su cara al quedar atrapado).

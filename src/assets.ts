@@ -47,10 +47,12 @@ export interface ImageAsset {
 const range = (from: number, to: number) => Array.from({ length: to - from + 1 }, (_, i) => from + i);
 
 // Animaciones de perro: TODAS las razas usan la misma distribución de cuadros.
-// Hoja real (lección 11): 9 cuadros de 50x42 por raza, recortados de
-// docs/arte/perros-hoja-original.jpg (perros a la escala del mono; bolas de 38 px).
+// Hoja real (lección 11): 9 cuadros de 52x44 por raza, recortados de
+// docs/arte/perros-hoja-v3.jpg (versión mejorada con fondo liso; la primera es perros-hoja-original.jpg).
+// Perros a la escala del mono; bolas de 38 px. 44 de alto por las orejas del chihuahua en su bola
+// y 52 de ancho por el bulldog.
 //   0-2 caminar · 3 poco lodo · 4 mucho lodo · 5 atrapado en la bola · 6-8 bola rodando
-const DOG_FRAME = { frameWidth: 50, frameHeight: 42 };
+const DOG_FRAME = { frameWidth: 52, frameHeight: 44 };
 const dogAnims: AnimDef[] = [
   { name: 'walk', frames: [0, 1, 2, 1], frameRate: 8, repeat: -1 }, // ida y vuelta: ciclo suave con 3 cuadros
   // El enemigo tiene 3 etapas de lodo antes de ser bola (Enemy.MAX_MUD = 4);
