@@ -1,8 +1,11 @@
 import Phaser from 'phaser';
 import { FONT, REG, START_LIVES } from '../constants';
+import { THEME } from '../theme';
+import { addBackdrop } from '../ui/backdrop';
 import { getHighScore } from '../utils/highScore';
 
 // Pantalla de inicio: título + "Presiona ENTER".
+// Todos los textos vienen de theme.ts.
 export class MenuScene extends Phaser.Scene {
   constructor() {
     super('MenuScene');
@@ -10,30 +13,39 @@ export class MenuScene extends Phaser.Scene {
 
   create() {
     const { width, height } = this.scale;
+    const c = THEME.colors;
+    addBackdrop(this);
 
     this.add
-      .text(width / 2, height * 0.3, 'BOLAS DE NIEVE', {
+      .text(width / 2, height * 0.26, THEME.title, {
         fontFamily: FONT,
-        fontSize: '56px',
-        color: '#c2e6ff',
-        stroke: '#29adff',
-        strokeThickness: 6
+        fontSize: '72px',
+        color: c.soft,
+        stroke: '#3a1d0a',
+        strokeThickness: 10
       })
       .setOrigin(0.5);
 
     this.add
-      .text(width / 2, height * 0.3 + 60, 'práctica con Phaser', {
+      .text(width / 2, height * 0.26 + 64, THEME.subtitle, {
         fontFamily: FONT,
-        fontSize: '18px',
-        color: '#ffccaa'
+        fontSize: '22px',
+        color: c.text
       })
       .setOrigin(0.5);
+
+    // El protagonista y un perro de cada raza, como "elenco"
+    const castY = height * 0.5;
+    this.add.image(width / 2 - 150, castY, 'monkey').setScale(2);
+    THEME.dogs.forEach((dog, i) => {
+      this.add.image(width / 2 + 10 + i * 80, castY + 8, `dog-${dog.id}`).setScale(1.6).setFlipX(true);
+    });
 
     const press = this.add
-      .text(width / 2, height * 0.6, 'Presiona ENTER para jugar', {
+      .text(width / 2, height * 0.68, THEME.texts.pressStart, {
         fontFamily: FONT,
-        fontSize: '26px',
-        color: '#ffec27'
+        fontSize: '28px',
+        color: c.accent
       })
       .setOrigin(0.5);
 
@@ -41,18 +53,18 @@ export class MenuScene extends Phaser.Scene {
     this.tweens.add({ targets: press, alpha: 0.2, duration: 500, yoyo: true, repeat: -1 });
 
     this.add
-      .text(width / 2, height * 0.75, 'Flechas: mover   Arriba: saltar   Z: disparar', {
+      .text(width / 2, height * 0.8, THEME.texts.controls, {
         fontFamily: FONT,
-        fontSize: '16px',
-        color: '#ffffff'
+        fontSize: '18px',
+        color: c.text
       })
       .setOrigin(0.5);
 
     this.add
-      .text(width / 2, height * 0.85, `RÉCORD: ${getHighScore()}`, {
+      .text(width / 2, height * 0.88, `HIGH SCORE ${String(getHighScore()).padStart(6, '0')}`, {
         fontFamily: FONT,
-        fontSize: '18px',
-        color: '#ff77a8'
+        fontSize: '20px',
+        color: c.danger
       })
       .setOrigin(0.5);
 

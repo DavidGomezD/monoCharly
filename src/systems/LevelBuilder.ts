@@ -31,10 +31,17 @@ export class LevelBuilder {
     return platforms;
   }
 
-  // Crea una plataforma estirando un bloque de 32px al ancho deseado.
+  // Una plataforma son DOS cosas:
+  //  - lo que se VE: un TileSprite que repite el azulejo 'platform' (madera + metal)
+  //    a lo ancho, en vez de estirarlo (estirado, el arte se deformaría).
+  //  - lo que CHOCA: un cuerpo estático invisible del mismo tamaño.
+  // Separar vista y física es como separar el componente de UI de su lógica:
+  // puedes cambiar el arte sin tocar las colisiones.
   private addPlatform(group: Phaser.Physics.Arcade.StaticGroup, x: number, y: number, w: number) {
-    const p = group.create(x + w / 2, y + TILE / 2, 'ground') as Phaser.Physics.Arcade.Sprite;
-    p.setDisplaySize(w, TILE);
+    this.scene.add.tileSprite(x, y, w, TILE, 'platform').setOrigin(0, 0);
+
+    const p = group.create(x + w / 2, y + TILE / 2, 'platform') as Phaser.Physics.Arcade.Sprite;
+    p.setDisplaySize(w, TILE).setVisible(false);
     p.refreshBody(); // obligatorio en cuerpos estáticos tras cambiar tamaño
 
     // Plataforma atravesable ("one-way"): solo es sólida por ARRIBA.

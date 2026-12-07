@@ -1,6 +1,16 @@
 // Constantes compartidas por varias escenas.
 // Tenerlas en un solo lugar evita "números mágicos" repetidos.
 
+// ---------- Resolución ----------
+// Resolución LÓGICA 384x216 (16:9), dibujada a x3 = 1152x648 px.
+// Todas las posiciones del código están en px finales (ya multiplicados por 3).
+// Si dibujas pixel art "a tamaño lógico", expórtalo escalado x3 sin suavizado.
+export const PIXEL_SCALE = 3;
+export const LOGICAL_WIDTH = 384;
+export const LOGICAL_HEIGHT = 216;
+export const GAME_WIDTH = LOGICAL_WIDTH * PIXEL_SCALE;   // 1152
+export const GAME_HEIGHT = LOGICAL_HEIGHT * PIXEL_SCALE; // 648
+
 // Gravedad del mundo (main.ts). También la usa levels.ts para calcular
 // qué tan alto alcanza el salto al revisar si un nivel es jugable.
 export const GRAVITY = 1200;
@@ -8,7 +18,7 @@ export const GRAVITY = 1200;
 export const START_LIVES = 3;
 
 export const POINTS = {
-  SNOW_HIT: 10,      // cada disparo que pega
+  MUD_HIT: 10,       // cada disparo de lodo que pega
   BALL_KILL: 500,    // enemigo arrollado por una bola
   BALL_BREAK: 100    // la bola se rompe tras rebotar / caer
 } as const;
@@ -21,3 +31,12 @@ export const REG = {
 } as const;
 
 export const FONT = 'monospace';
+
+// Tamaño de las CAJAS DE COLISIÓN (px). No dependen del dibujo: si mañana
+// el sprite real mide 48x48, la física sigue usando estas medidas
+// (así el arte nuevo no cambia cómo se juega).
+export const BODY = {
+  PLAYER: { width: 36, height: 42 },
+  ENEMY: { width: 34, height: 34 },
+  MUDBALL: { width: 34, height: 34 }
+} as const;

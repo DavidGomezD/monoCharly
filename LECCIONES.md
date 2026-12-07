@@ -342,7 +342,108 @@ git merge feature/niveles
 
 ---
 
+## Lección 8 — Cambio de tema: mono contra perros ✅  (rama `feature/tema-mono`)
+
+El juego ahora se llama **MONO LODOSO**: un mono con banda roja lanza lodo a los
+perros callejeros en un callejón de noche. **Las mecánicas no cambiaron**: los tiempos,
+velocidades, puntos y la máquina de estados son los mismos. Cambió lo que se ve y cómo se nombra.
+
+**Qué cambió**
+1. **Pantalla panorámica**: la resolución lógica es 384x216 (16:9) y se dibuja a x3 = **1152x648**.
+   Con `Scale.FIT` se adapta a la ventana sin deformarse.
+2. **Niveles reajustados** a una cuadrícula de **48x27 celdas de 24 px** (8 px lógicos).
+   Ahora caben 5 filas entre pisos (120 px; el salto llega a ~130 px).
+3. **Nieve → lodo** en todo el código: `MAX_MUD`, `setMud`, `POINTS.MUD_HIT`, texturas `mud` y `mudball`.
+   El estado `frozen` conserva su nombre porque describe la mecánica (el perro queda atrapado e inmóvil).
+4. **`theme.ts`**: colores, razas de perro y todos los textos en un solo archivo.
+5. **Figuras provisionales con más detalle** (`src/art/`): un mono con banda, tres razas de perro
+   (terrier, bulldog y sabueso, una al azar por enemigo), una bola de lodo, plataformas de
+   madera con viga de metal y el fondo del callejón generado una sola vez.
+6. **Listo para arte real**: `src/assets.ts` es el manifest de recursos y `public/assets/README.md`
+   explica qué archivo va en cada carpeta. Si un PNG no está, se usa la figura generada.
+7. **HUD arcade**: `1UP`, `HIGH SCORE` (se actualiza en vivo si lo superas), `STAGE` y `LIVES`
+   con caras de mono.
+
+**Archivos**
+```
+index.html                 → #game ocupa toda la ventana (lo necesita Scale.FIT)
+public/assets/
+  README.md                → NUEVO: qué archivo va dónde, tamaños y animaciones
+  sprites/ backgrounds/ tiles/ audio/
+src/
+  main.ts                  → scale: { mode: FIT, autoCenter: CENTER_BOTH }
+  constants.ts             → resolución, PIXEL_SCALE, BODY (cajas de colisión), POINTS.MUD_HIT
+  theme.ts                 → NUEVO: paleta, razas y textos
+  assets.ts                → NUEVO: manifest (spritesheets, imágenes, animaciones)
+  levels.ts                → cuadrícula 48x27 de 24 px
+  art/
+    placeholders.ts        → NUEVO: figuras con Graphics (solo las que falten)
+    background.ts          → NUEVO: createBackground() del callejón
+  scenes/
+    BootScene.ts           → carga lo activado, crea animaciones, genera lo que falte
+    MenuScene.ts           → título, elenco y fondo
+    GameScene.ts           → fondo + textos del tema
+    GameOverScene.ts
+  objects/
+    Player.ts              → textura 'monkey', animaciones por estado
+    Enemy.ts               → raza al azar, lodo, animaciones mud1..3
+    spriteUtils.ts         → NUEVO: fitBody(), playIfExists()
+  systems/LevelBuilder.ts  → plataformas = TileSprite (se ve) + cuerpo invisible (choca)
+  ui/
+    Hud.ts                 → HUD arcade con props
+    backdrop.ts            → NUEVO: fondo oscurecido para menú y Game Over
+```
+
+**Cómo funciona el manifest**
+```
+assets.ts  ──enabled: true──▶  BootScene.preload()  carga el PNG con la clave 'monkey'
+     │                                │ (si falla: aviso en consola)
+     └──enabled: false──┐             ▼
+                        ▼     BootScene.create()  crea 'monkey-walk', 'monkey-jump'...
+          placeholders.ts genera 'monkey' con Graphics (solo si la clave no existe)
+                                      ▼
+          Player usa la textura 'monkey' y llama playIfExists('monkey-walk'):
+          con arte real se anima; sin arte, sigue la figura quieta
+```
+
+**Conceptos**
+| Concepto | Para qué | Equivalente web |
+|---|---|---|
+| `theme.ts` | Colores y textos en un solo lugar; la lógica no los conoce | Theme de styled-components / Tailwind, archivo de i18n |
+| Manifest de assets (`assets.ts`) | Declarar qué recursos existen y cómo se cargan | `package.json` de recursos / feature flags / `providers` de Nest |
+| Figura de respaldo (*fallback*) | Si no hay PNG, usar una textura generada con la misma clave | `<img onError>` con placeholder, skeletons |
+| `load.spritesheet` | Una imagen con muchos cuadros del mismo tamaño | CSS sprites (`background-position`) |
+| `anims.create` / `anims.play` | Secuencias de cuadros con nombre (`monkey-walk`) | Keyframes de CSS: se definen una vez y se aplican por clase |
+| `playIfExists` | Animar solo si hay arte real | Renderizado condicional `{exists && <Anim/>}` |
+| `Scale.FIT` + `CENTER_BOTH` | Escalar sin deformar y centrar | `object-fit: contain` + flexbox centrado |
+| `fitBody` (caja fija) | Que el arte nuevo no cambie cómo se juega | Separar estilos de la lógica del componente |
+| `TileSprite` | Repetir un azulejo a lo ancho sin estirarlo | `background-repeat: repeat-x` |
+| Textura generada una vez | El fondo no se redibuja cada frame | `useMemo` / caché |
+
+**Ejercicios**
+1. **Reemplaza el mono por un spritesheet real.** Dibuja (o consigue con licencia libre) una
+   hoja de 10 cuadros de 48x48 siguiendo `public/assets/README.md`. Guárdala como
+   `public/assets/sprites/monkey.png` y pon `enabled: true` en `src/assets.ts`.
+   Revisa que `idle`, `walk`, `jump`, `throw` y `hurt` se vean en su momento.
+2. Agrega una cuarta raza de perro en `theme.ts` (por ejemplo, un chihuahua) y su figura
+   en `placeholders.ts`. ¿Qué otros archivos tuviste que tocar? (Idealmente, ninguno más.)
+3. Haz un "tema de día": copia los colores de `theme.ts`, cambia el cielo y las ventanas,
+   y alterna entre los dos con una constante.
+4. Reto: *parallax*. Separa el fondo en dos texturas (cielo + edificios, y muro) y haz que
+   los edificios se muevan un poco según la posición del jugador (`setScrollFactor` o
+   moviendo su `x` en `update`).
+
+**Git**
+```bash
+git add .
+git commit -m "Lección 8: tema mono contra perros, pantalla panorámica y manifest de assets"
+git switch main
+git merge feature/tema-mono
+```
+
+---
+
 ## Próximas lecciones
-- Sonido: efectos (disparo, patada, golpe) y música, cargados en `BootScene`.
+- Sonido: efectos (lanzar lodo, patada, ladridos) y música, cargados desde el manifest en `BootScene`.
 - Game feel: salto variable (soltar la tecla corta el salto), *coyote time*, *jump buffer*.
-- Sprites y animaciones: reemplazar las figuras por arte y `this.anims.create(...)`.
+- Arte real: reemplazar las figuras por spritesheets siguiendo `public/assets/README.md`.

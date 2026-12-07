@@ -1,27 +1,72 @@
 import Phaser from 'phaser';
 import { FONT } from '../constants';
+import { THEME } from '../theme';
 
-// HUD (Heads-Up Display): los textos fijos de arriba (puntos, nivel, vidas).
-// Es un "componente de presentación" como en React: no sabe de reglas del juego,
-// solo recibe datos en update() y los pinta. Quien decide CUÁNDO actualizar es la escena.
+// Lo que el HUD necesita para pintarse. Un objeto con nombre en vez de 5 números
+// sueltos: igual que las "props" de un componente de React (no importa el orden
+// y se lee qué es cada cosa).
+export interface HudProps {
+  score: number;
+  highScore: number;
+  lives: number;
+  level: number;
+  lap: number;
+}
+
+// HUD (Heads-Up Display) estilo arcade:
+//   1UP 000120        HIGH SCORE 004500        STAGE 3
+//   LIVES 🐵🐵🐵                                VUELTA 2
+// Es un "componente de presentación": no sabe de reglas del juego, solo recibe
+// datos en update() y los pinta. Quien decide CUÁNDO actualizar es la escena.
 export class Hud {
+  static readonly DEPTH = 100;      // por encima de todo lo demás
+  static readonly ICON_GAP = 20;    // separación entre caras de mono
+
+  private readonly scene: Phaser.Scene;
   private readonly scoreText: Phaser.GameObjects.Text;
-  private readonly levelText: Phaser.GameObjects.Text;
-  private readonly livesText: Phaser.GameObjects.Text;
+  private readonly highText: Phaser.GameObjects.Text;
+  private readonly stageText: Phaser.GameObjects.Text;
+  private readonly lapText: Phaser.GameObjects.Text;
+  private readonly livesLabel: Phaser.GameObjects.Text;
+  private readonly lifeIcons: Phaser.GameObjects.Image[] = [];
 
   constructor(scene: Phaser.Scene) {
-    const style = { fontFamily: FONT, fontSize: '20px', color: '#ffffff' };
+    this.scene = scene;
     const { width } = scene.scale;
+    const label = (x: number, y: number, color: string = THEME.colors.text) =>
+      scene.add
+        .text(x, y, '', { fontFamily: FONT, fontSize: '20px', color, stroke: '#000000', strokeThickness: 4 })
+        .setDepth(Hud.DEPTH);
 
-    this.scoreText = scene.add.text(12, 8, '', style);
-    this.levelText = scene.add.text(width / 2, 8, '', { ...style, color: '#ffec27' }).setOrigin(0.5, 0);
-    this.livesText = scene.add.text(width - 12, 8, '', style).setOrigin(1, 0);
+    // Línea 1
+    this.scoreText = label(16, 8);
+    this.highText = label(width / 2, 8, THEME.colors.accent).setOrigin(0.5, 0);
+    this.stageText = label(width - 16, 8).setOrigin(1, 0);
+    // Línea 2
+    this.livesLabel = label(16, 36, THEME.colors.soft).setText('LIVES');
+    this.lapText = label(width - 16, 36, THEME.colors.danger).setOrigin(1, 0);
   }
 
-  // lap = vuelta (1 = primera). Solo se muestra a partir de la vuelta 2.
-  update(score: number, lives: number, level: number, lap = 1) {
-    this.scoreText.setText(`PUNTOS ${String(score).padStart(6, '0')}`);
-    this.levelText.setText(lap > 1 ? `NIVEL ${level} · VUELTA ${lap}` : `NIVEL ${level}`);
-    this.livesText.setText(`VIDAS ${'♥'.repeat(Math.max(lives, 0))}`);
+  update({ score, highScore, lives, level, lap }: HudProps) {
+    const pad = (n: number) => String(n).padStart(6, '0');
+    this.scoreText.setText(`1UP ${pad(score)}`);
+    this.highText.setText(`HIGH SCORE ${pad(Math.max(score, highScore))}`); // se actualiza en vivo si lo superas
+    this.stageText.setText(`STAGE ${level}`);
+    this.lapText.setText(lap > 1 ? `VUELTA ${lap}` : '');
+    this.setLives(lives);
+  }
+
+  // Una cara de mono por vida. Las imágenes se crean cuando hacen falta y se
+  // ocultan cuando sobran (no se destruyen y se vuelven a crear en cada cambio).
+  private setLives(lives: number) {
+    const startX = this.livesLabel.x + this.livesLabel.width + 14;
+    while (this.lifeIcons.length < lives) {
+      const i = this.lifeIcons.length;
+      const icon = this.scene.add
+        .image(startX + i * Hud.ICON_GAP, this.livesLabel.y + this.livesLabel.height / 2, 'life-icon')
+        .setDepth(Hud.DEPTH);
+      this.lifeIcons.push(icon);
+    }
+    this.lifeIcons.forEach((icon, i) => icon.setVisible(i < lives));
   }
 }

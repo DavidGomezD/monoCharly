@@ -1,6 +1,9 @@
 import Phaser from 'phaser';
+import { animKey } from '../assets';
+import { BODY } from '../constants';
+import { fitBody, playIfExists } from './spriteUtils';
 
-// El jugador como clase propia.
+// El jugador: un mono que lanza bolas de lodo.
 // Extiende Arcade.Sprite: ES un sprite con físicas, y además sabe moverse,
 // saltar y disparar. La escena solo lo crea y le dice "actualízate" cada frame.
 // (Es como sacar un componente grande de React a su propio archivo.)
@@ -31,9 +34,16 @@ export class Player extends Phaser.Physics.Arcade.Sprite {
   private facing: 1 | -1 = 1;  // 1 = derecha, -1 = izquierda
   private nextShotAt = 0;      // momento (ms) en que se puede volver a disparar
   private invulnerableUntil = 0;
+  private lastThrowAt = -Infinity; // para la animación 'throw'
+  private lastHurtAt = -Infinity;  // para la animación 'hurt'
+
+  // Clave de la textura y prefijo de sus animaciones ('monkey-walk', 'monkey-jump'...)
+  static readonly TEXTURE = 'monkey';
+  static readonly THROW_ANIM_TIME = 200; // ms que se ve la pose de lanzar
+  static readonly HURT_ANIM_TIME = 400;  // ms que se ve la pose de golpe
 
   constructor(scene: Phaser.Scene, x: number, y: number) {
-    super(scene, x, y, 'player');
+    super(scene, x, y, Player.TEXTURE);
 
     // Un sprite creado con "new" no aparece solo: hay que agregarlo
     // a la escena (para dibujarlo) y al mundo de físicas (para que tenga body).
@@ -41,6 +51,8 @@ export class Player extends Phaser.Physics.Arcade.Sprite {
     scene.physics.add.existing(this);
 
     this.setCollideWorldBounds(true);
+    // La caja de colisión es fija aunque el dibujo cambie de tamaño
+    fitBody(this, BODY.PLAYER.width, BODY.PLAYER.height);
 
     // Controles
     const keyboard = scene.input.keyboard!;
@@ -49,7 +61,7 @@ export class Player extends Phaser.Physics.Arcade.Sprite {
 
     // Pool de disparos: se reciclan en vez de crearse y destruirse.
     this.shots = scene.physics.add.group({
-      defaultKey: 'snow',
+      defaultKey: 'mud',
       maxSize: Player.MAX_SHOTS
     });
   }
@@ -60,6 +72,7 @@ export class Player extends Phaser.Physics.Arcade.Sprite {
     this.handleJump();
     this.handleShooting(time);
     this.cleanupShots(time);
+    this.updateAnimation(time);
   }
 
   // ---------- Comportamientos ----------
@@ -90,6 +103,7 @@ export class Player extends Phaser.Physics.Arcade.Sprite {
     if (this.shootKey.isDown && time >= this.nextShotAt) {
       if (this.onKickAttempt?.(this.facing)) {
         this.nextShotAt = time + Player.SHOT_COOLDOWN; // la patada también "gasta" el turno
+        this.lastThrowAt = time;
         return;
       }
       this.shoot(time);
@@ -114,6 +128,7 @@ export class Player extends Phaser.Physics.Arcade.Sprite {
     shot.setData('born', time);
 
     this.nextShotAt = time + Player.SHOT_COOLDOWN;
+    this.lastThrowAt = time;
   }
 
   // Devuelve al pool los disparos viejos o fuera de pantalla.
@@ -138,6 +153,7 @@ export class Player extends Phaser.Physics.Arcade.Sprite {
     if (this.isInvulnerable(time)) return;
 
     this.invulnerableUntil = time + Player.INVULNERABLE_TIME;
+    this.lastHurtAt = time;
     this.setPosition(x, y);
     this.setVelocity(0, 0);
 
@@ -154,6 +170,20 @@ export class Player extends Phaser.Physics.Arcade.Sprite {
 
   isInvulnerable(time: number) {
     return time < this.invulnerableUntil;
+  }
+
+  // ---------- Animación ----------
+  // Elige la animación según lo que está haciendo, de mayor a menor prioridad.
+  // Es una función "derivada del estado", como calcular un className en React:
+  // no guarda nada, solo mira el estado actual. Si no hay arte real, no hace nada.
+  private updateAnimation(time: number) {
+    const anim =
+      time - this.lastHurtAt < Player.HURT_ANIM_TIME ? 'hurt'
+      : time - this.lastThrowAt < Player.THROW_ANIM_TIME ? 'throw'
+      : !this.isOnGround() ? 'jump'
+      : this.body.velocity.x !== 0 ? 'walk'
+      : 'idle';
+    playIfExists(this, animKey(Player.TEXTURE, anim));
   }
 
   // ---------- Utilidades ----------
