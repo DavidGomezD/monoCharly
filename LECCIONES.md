@@ -443,6 +443,44 @@ git merge feature/tema-mono
 
 ---
 
+## Lección 9 — "Juice": partículas y squash & stretch ✅  (rama `feature/juice`)
+
+**Qué se ve ahora**
+- Cada disparo que pega suelta una **salpicadura de lodo** hacia arriba que vuelve a caer.
+- Cuando una bola se rompe (rebotó demasiado), **explota en lodo** y la cámara vibra.
+- El mono se **estira al saltar** y se **aplasta al aterrizar** (más fuerte entre más alta la caída).
+
+**Archivos**
+- `src/systems/Effects.ts` (nuevo) → dos emisores de partículas: `splat()` y `burst()`.
+- `src/art/placeholders.ts` → textura `mud-particle` (cuadrito blanco; el color va por tint).
+- `src/scenes/GameScene.ts` → llama a los efectos al pegar un disparo y al romperse una bola.
+- `src/objects/Player.ts` → squash & stretch.
+
+**Conceptos**
+| Concepto | Para qué | Equivalente web |
+|---|---|---|
+| `add.particles(x, y, textura, config)` | Crear un emisor de partículas | — |
+| `emitting: false` + `explode(n, x, y)` | Ráfagas a demanda, no un chorro continuo | Disparar una animación CSS con una clase |
+| Rangos `{ min, max }` | Cada partícula sale distinta: se ve orgánico | `Math.random()` en estilos |
+| `tint: [colores]` | Un tono al azar por partícula | — |
+| Escala **visual** separada de la física | Deformar el dibujo sin encoger la caja de colisión | Separar estado y render |
+| Eventos `PRE_UPDATE` / `POST_UPDATE` | Engancharse a momentos exactos del frame | Ciclo de vida / middleware |
+| `once(DESTROY)` + `events.off` | Limpiar listeners al destruirse | El *cleanup* de `useEffect` |
+| `ease: 'Back.easeOut'` | Regresar con un pequeño rebote | `cubic-bezier` en CSS |
+
+**¿Por qué no simplemente `setScale()` al aterrizar?**
+En Arcade Physics la caja de colisión **sigue la escala del sprite**. Si el mono se aplasta,
+su caja se encoge, sus pies se despegan del piso, cae, vuelve a "aterrizar"... y tiembla.
+Por eso la escala se pone justo antes de dibujar (`POST_UPDATE`) y se quita antes de la física (`PRE_UPDATE`).
+
+**Ejercicios**
+1. Juega con `LAND_SQUASH`, `JUMP_STRETCH` y `SQUASH_TIME` en `Player.ts`. Exagera los valores para entenderlos y luego busca un punto sutil.
+2. Cambia la cantidad de partículas en `splat()` y `burst()` y sus rangos de `speed` y `lifespan`.
+3. Reto: un tercer efecto cuando la bola **arrolla** a un perro (pista: el evento `defeated` con `byBall = true`).
+4. Reto: squash & stretch también para los perros al saltar y aterrizar (reutiliza la misma idea).
+
+---
+
 ## Próximas lecciones
 - Sonido: efectos (lanzar lodo, patada, ladridos) y música, cargados desde el manifest en `BootScene`.
 - Game feel: salto variable (soltar la tecla corta el salto), *coyote time*, *jump buffer*.

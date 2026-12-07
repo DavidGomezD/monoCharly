@@ -27,6 +27,8 @@ export function generateMissingTextures(scene: Phaser.Scene) {
   }
   make('mudball', BODY.MUDBALL.width, BODY.MUDBALL.height, drawMudball);
   make('mud', 14, 14, drawMudShot);
+  // Partícula BLANCA: Effects le pone el color con tint (varios tonos de lodo)
+  make('mud-particle', 6, 6, (g) => g.fillStyle(0xffffff).fillRect(0, 0, 6, 6));
   make('platform', 24, 24, drawPlatformTile);
   make('life-icon', 16, 16, drawLifeIcon);
 

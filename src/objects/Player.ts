@@ -37,6 +37,20 @@ export class Player extends Phaser.Physics.Arcade.Sprite {
   private lastThrowAt = -Infinity; // para la animación 'throw'
   private lastHurtAt = -Infinity;  // para la animación 'hurt'
 
+  // --- Squash & stretch (solo visual) ---
+  // Escala VISUAL, separada de la física. Si escaláramos el sprite directamente,
+  // Arcade Physics también encogería la caja de colisión: al aplastarse al aterrizar,
+  // sus pies se despegarían del piso y el personaje "temblaría".
+  // Por eso la escala solo se aplica justo antes de DIBUJAR y se quita antes de la física.
+  static readonly LAND_SQUASH = { x: 1.3, y: 0.72 }; // al aterrizar: ancho y bajito
+  static readonly JUMP_STRETCH = { x: 0.78, y: 1.25 }; // al saltar: delgado y alto
+  static readonly SQUASH_TIME = 140;                   // ms para volver a la forma normal
+  static readonly MIN_LAND_SPEED = 250;                // caídas más suaves no aplastan
+  private readonly visualScale = { x: 1, y: 1 };
+  private visualOffsetY = 0;
+  private wasOnGround = true;
+  private lastFallSpeed = 0;
+
   // Clave de la textura y prefijo de sus animaciones ('monkey-walk', 'monkey-jump'...)
   static readonly TEXTURE = 'monkey';
   static readonly THROW_ANIM_TIME = 200; // ms que se ve la pose de lanzar
@@ -64,6 +78,20 @@ export class Player extends Phaser.Physics.Arcade.Sprite {
       defaultKey: 'mud',
       maxSize: Player.MAX_SHOTS
     });
+
+    // Squash & stretch: engancharnos al ciclo de cada frame de la escena.
+    //   PRE_UPDATE  (antes de la física) -> quitar la escala visual
+    //   POST_UPDATE (después de la física, antes de dibujar) -> ponerla
+    // Así la física siempre ve al jugador a escala 1 y la pantalla lo ve deformado.
+    // Es como separar el "estado" del "render" en React.
+    scene.events.on(Phaser.Scenes.Events.PRE_UPDATE, this.removeVisualScale, this);
+    scene.events.on(Phaser.Scenes.Events.POST_UPDATE, this.applyVisualScale, this);
+    // Al destruirse (p. ej. al reiniciar la escena) dejamos de escuchar,
+    // como el "cleanup" de un useEffect: si no, quedarían listeners huérfanos.
+    this.once(Phaser.GameObjects.Events.DESTROY, () => {
+      scene.events.off(Phaser.Scenes.Events.PRE_UPDATE, this.removeVisualScale, this);
+      scene.events.off(Phaser.Scenes.Events.POST_UPDATE, this.applyVisualScale, this);
+    });
   }
 
   // La escena llama esto en su update(), ~60 veces por segundo.
@@ -73,6 +101,7 @@ export class Player extends Phaser.Physics.Arcade.Sprite {
     this.handleShooting(time);
     this.cleanupShots(time);
     this.updateAnimation(time);
+    this.checkLanding();
   }
 
   // ---------- Comportamientos ----------
@@ -95,6 +124,7 @@ export class Player extends Phaser.Physics.Arcade.Sprite {
     // Solo salta si está en el piso. JustDown evita saltos en bucle.
     if (Phaser.Input.Keyboard.JustDown(this.cursors.up) && this.isOnGround()) {
       this.setVelocityY(-Player.JUMP_FORCE);
+      this.squash(Player.JUMP_STRETCH.x, Player.JUMP_STRETCH.y);
     }
   }
 
@@ -184,6 +214,55 @@ export class Player extends Phaser.Physics.Arcade.Sprite {
       : this.body.velocity.x !== 0 ? 'walk'
       : 'idle';
     playIfExists(this, animKey(Player.TEXTURE, anim));
+  }
+
+  // ---------- Squash & stretch ----------
+
+  // Detecta el momento exacto de aterrizar: en el frame anterior estaba en el aire
+  // y en este ya toca piso. Se usa la velocidad de caída del frame ANTERIOR porque
+  // al chocar con el piso la física ya la puso en 0.
+  private checkLanding() {
+    const onGround = this.isOnGround();
+    if (onGround && !this.wasOnGround && this.lastFallSpeed >= Player.MIN_LAND_SPEED) {
+      // Mientras más fuerte la caída, más se aplasta (entre 40% y 100% del efecto)
+      const strength = Phaser.Math.Clamp(this.lastFallSpeed / Player.JUMP_FORCE, 0.4, 1);
+      this.squash(
+        1 + (Player.LAND_SQUASH.x - 1) * strength,
+        1 + (Player.LAND_SQUASH.y - 1) * strength
+      );
+    }
+    this.wasOnGround = onGround;
+    this.lastFallSpeed = Math.max(this.body.velocity.y, 0);
+  }
+
+  // Deforma de golpe y regresa a 1 con un tween con "rebote" (Back.easeOut).
+  private squash(sx: number, sy: number) {
+    this.scene.tweens.killTweensOf(this.visualScale); // si había uno a medias, se reemplaza
+    this.visualScale.x = sx;
+    this.visualScale.y = sy;
+    this.scene.tweens.add({
+      targets: this.visualScale,
+      x: 1,
+      y: 1,
+      duration: Player.SQUASH_TIME,
+      ease: 'Back.easeOut'
+    });
+  }
+
+  private applyVisualScale() {
+    if (!this.active) return;
+    this.setScale(this.visualScale.x, this.visualScale.y);
+    // El origen está al centro: al aplastarse, los pies "flotarían".
+    // Bajamos el dibujo para que los pies sigan en el mismo lugar.
+    this.visualOffsetY = (this.height * (1 - this.visualScale.y)) / 2;
+    this.y += this.visualOffsetY;
+  }
+
+  private removeVisualScale() {
+    if (!this.active) return;
+    this.y -= this.visualOffsetY;
+    this.visualOffsetY = 0;
+    this.setScale(1, 1);
   }
 
   // ---------- Utilidades ----------
