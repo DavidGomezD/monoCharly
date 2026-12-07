@@ -6,6 +6,7 @@ import { getLevel, LevelInfo } from '../levels';
 import { LevelBuilder } from '../systems/LevelBuilder';
 import { pickSafeSpawn } from '../systems/safeSpawn';
 import { Hud } from '../ui/Hud';
+import { Effects } from '../systems/Effects';
 import { THEME } from '../theme';
 import { getHighScore } from '../utils/highScore';
 
@@ -26,6 +27,7 @@ export class GameScene extends Phaser.Scene {
   private enemies!: Phaser.Physics.Arcade.Group;
   private builder!: LevelBuilder;
   private hud!: Hud;
+  private effects!: Effects;
   private level!: LevelInfo;
   private levelDone = false;
   private gameOver = false;
@@ -64,12 +66,18 @@ export class GameScene extends Phaser.Scene {
     this.player = new Player(this, start.x, start.y);
     this.player.onKickAttempt = (facing) => this.tryKick(facing);
 
+    // --- Efectos visuales (partículas) ---
+    this.effects = new Effects(this);
+
     // --- Enemigos ---
     this.enemies = this.builder.createEnemies(this.level.speedMultiplier);
     for (const obj of this.enemies.getChildren()) {
+      const enemy = obj as Enemy;
       // Escuchamos el evento que emite el enemigo al ser derrotado
-      obj.on('defeated', (byBall: boolean) => {
+      enemy.on('defeated', (byBall: boolean) => {
         this.addScore(byBall ? POINTS.BALL_KILL : POINTS.BALL_BREAK);
+        // byBall = false -> ERA una bola y se rompió: explosión de lodo
+        if (!byBall) this.effects.burst(enemy.x, enemy.y);
       });
     }
 
@@ -100,7 +108,9 @@ export class GameScene extends Phaser.Scene {
       this.player.shots,
       this.enemies,
       (shotObj, enemyObj) => {
-        (shotObj as Phaser.Physics.Arcade.Sprite).disableBody(true, true);
+        const shot = shotObj as Phaser.Physics.Arcade.Sprite;
+        this.effects.splat(shot.x, shot.y); // antes de desactivarlo: aún tiene su posición
+        shot.disableBody(true, true);
         (enemyObj as Enemy).hit(this.time.now);
         this.addScore(POINTS.MUD_HIT);
       },

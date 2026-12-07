@@ -443,6 +443,96 @@ git merge feature/tema-mono
 
 ---
 
+## Lección 9 — "Juice": partículas y squash & stretch ✅  (rama `feature/juice`)
+
+**Qué se ve ahora**
+- Cada disparo que pega suelta una **salpicadura de lodo** hacia arriba que vuelve a caer.
+- Cuando una bola se rompe (rebotó demasiado), **explota en lodo** y la cámara vibra.
+- El mono se **estira al saltar** y se **aplasta al aterrizar** (más fuerte entre más alta la caída).
+
+**Archivos**
+- `src/systems/Effects.ts` (nuevo) → dos emisores de partículas: `splat()` y `burst()`.
+- `src/art/placeholders.ts` → textura `mud-particle` (cuadrito blanco; el color va por tint).
+- `src/scenes/GameScene.ts` → llama a los efectos al pegar un disparo y al romperse una bola.
+- `src/objects/Player.ts` → squash & stretch.
+
+**Conceptos**
+| Concepto | Para qué | Equivalente web |
+|---|---|---|
+| `add.particles(x, y, textura, config)` | Crear un emisor de partículas | — |
+| `emitting: false` + `explode(n, x, y)` | Ráfagas a demanda, no un chorro continuo | Disparar una animación CSS con una clase |
+| Rangos `{ min, max }` | Cada partícula sale distinta: se ve orgánico | `Math.random()` en estilos |
+| `tint: [colores]` | Un tono al azar por partícula | — |
+| Escala **visual** separada de la física | Deformar el dibujo sin encoger la caja de colisión | Separar estado y render |
+| Eventos `PRE_UPDATE` / `POST_UPDATE` | Engancharse a momentos exactos del frame | Ciclo de vida / middleware |
+| `once(DESTROY)` + `events.off` | Limpiar listeners al destruirse | El *cleanup* de `useEffect` |
+| `ease: 'Back.easeOut'` | Regresar con un pequeño rebote | `cubic-bezier` en CSS |
+
+**¿Por qué no simplemente `setScale()` al aterrizar?**
+En Arcade Physics la caja de colisión **sigue la escala del sprite**. Si el mono se aplasta,
+su caja se encoge, sus pies se despegan del piso, cae, vuelve a "aterrizar"... y tiembla.
+Por eso la escala se pone justo antes de dibujar (`POST_UPDATE`) y se quita antes de la física (`PRE_UPDATE`).
+
+**Ejercicios**
+1. Juega con `LAND_SQUASH`, `JUMP_STRETCH` y `SQUASH_TIME` en `Player.ts`. Exagera los valores para entenderlos y luego busca un punto sutil.
+2. Cambia la cantidad de partículas en `splat()` y `burst()` y sus rangos de `speed` y `lifespan`.
+3. Reto: un tercer efecto cuando la bola **arrolla** a un perro (pista: el evento `defeated` con `byBall = true`).
+4. Reto: squash & stretch también para los perros al saltar y aterrizar (reutiliza la misma idea).
+
+---
+
+## Lección 10 — Arte real del mono ✅
+
+**Qué cambió**
+- `public/assets/sprites/monkey.png`: spritesheet de **10 cuadros de 72x64** en una fila.
+- `public/assets/sprites/life-icon.png`: cara del mono (16x16) para las vidas del HUD.
+- `src/assets.ts`: ambos activados (`enabled: true`) con sus animaciones.
+- `docs/arte/monkey-hoja-original.jpg`: la hoja de diseño de donde se recortó todo.
+  Está en `docs/` y no en `public/` para que **no se publique** con el juego.
+
+**Cuadros de `monkey.png`**
+| Cuadro | Pose | Animación |
+|---|---|---|
+| 0–3 | Caminar | `walk` (0 también es `idle`) |
+| 4 | Agachado | libre (¿preparar el salto?) |
+| 5 | En el aire, brazos arriba | `jump` |
+| 6 | Agachado, ojos cerrados | `hurt` |
+| 7–9 | Lanzar lodo | `throw` (3 cuadros a 15 fps = 200 ms) |
+
+**Cómo se preparó la hoja** (lo que hace falta con cualquier arte nuevo)
+1. **Recortar** cada pose y **quitar el fondo** (dejarlo transparente).
+2. **Reducir** al tamaño del juego. Todas las poses a la **misma escala** para que el mono no cambie de tamaño.
+3. **Alinear**: los pies tocando el borde de abajo y la cabeza siempre en el mismo punto horizontal.
+   Si cada cuadro se centrara por su tamaño, el mono "brincaría" de lugar al animarse
+   (la cola y el brazo estirado cambian el ancho de cada pose).
+4. **Cuadrícula uniforme**: todos los cuadros del mismo tamaño, uno tras otro.
+
+**Por qué no hizo falta tocar `Player.ts`**
+- `fitBody()` coloca la caja de colisión (36x42) centrada y en la base del cuadro, mida lo que mida el dibujo.
+- `updateAnimation()` ya elegía `idle / walk / jump / throw / hurt`; antes no había arte y no hacía nada.
+- El squash & stretch funciona igual porque deforma el sprite completo.
+
+Este es el beneficio de haber preparado el manifest en la lección 8: **cambiar arte = datos, no código**.
+
+**🐛 Bug encontrado: "el mono no aparece"**
+El mono sí aparecía, pero caía a través de todo el nivel y salía por abajo de la pantalla en el primer instante.
+- Los niveles colocaban a cada personaje por su **centro**, una celda (24 px) arriba de la plataforma.
+- Con la figura vieja (42 px de alto), los pies quedaban 3 px *arriba* del piso. ✅
+- Con el sprite real (64 px), los pies quedaban 8 px *dentro* del piso. ❌
+- Las plataformas solo chocan por **arriba**: si ya estás adentro, la física no te empuja hacia arriba, te deja pasar.
+
+**Arreglo:** ahora los niveles indican dónde van los **pies** (`LevelBuilder.toPixels`) y cada personaje
+calcula su centro según su propio tamaño con `placeOnFeet()` (en `spriteUtils.ts`).
+Lección: cuando cambies el tamaño de un sprite, revisa todo lo que asumía el tamaño anterior.
+
+**Ejercicios**
+1. Activa `debug: true` y verifica que la caja de colisión quede sobre el cuerpo del mono.
+2. Cambia el `frameRate` de `walk` (8, 12, 14) y encuentra el que mejor se sienta con `Player.SPEED`.
+3. Reto: usa el cuadro 4 (agachado) por un instante **justo antes** de saltar o al aterrizar.
+4. Reto: desactiva el `monkey` en `assets.ts` (`enabled: false`) y comprueba que vuelve la figura generada.
+
+---
+
 ## Próximas lecciones
 - Sonido: efectos (lanzar lodo, patada, ladridos) y música, cargados desde el manifest en `BootScene`.
 - Game feel: salto variable (soltar la tecla corta el salto), *coyote time*, *jump buffer*.

@@ -12,6 +12,21 @@ export function fitBody(sprite: Phaser.Physics.Arcade.Sprite, width: number, hei
   body.setOffset((sprite.width - width) / 2, sprite.height - height);
 }
 
+// Coloca un sprite con los PIES en (x, footY), mida lo que mida su dibujo.
+// Como fitBody() apoya la caja de colisión en la base del cuadro y el origen
+// es el centro, el centro va media altura arriba de los pies.
+// Se deja un pequeño margen (SPAWN_GAP) para que aparezca apenas arriba y caiga.
+//
+// ¿Por qué importa? Las plataformas solo chocan por ARRIBA. Si un personaje
+// aparece con los pies DENTRO de una plataforma, la física no lo "empuja"
+// hacia arriba: lo deja pasar, y cae a través de todo hasta salir de la pantalla.
+const SPAWN_GAP = 2;
+export function placeOnFeet(sprite: Phaser.Physics.Arcade.Sprite, x: number, footY: number) {
+  const y = footY - sprite.height / 2 - SPAWN_GAP;
+  // body.reset mueve sprite Y caja juntos y pone la velocidad en 0
+  (sprite.body as Phaser.Physics.Arcade.Body).reset(x, y);
+}
+
 // Reproduce una animación SOLO si existe (se crean en BootScene cuando hay arte real).
 // Devuelve true si la reprodujo; false = no hay arte, sigue la figura quieta.
 // ignoreIfPlaying = true: no la reinicia si ya está sonando (para llamarla cada frame).

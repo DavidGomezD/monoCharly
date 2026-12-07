@@ -57,17 +57,24 @@ const dogAnims: AnimDef[] = [
 
 export const SPRITESHEETS: SpriteSheetAsset[] = [
   {
+    // Hoja real (lección 10): 10 cuadros de 72x64 en una fila.
+    // Se recortó de docs/arte/monkey-hoja-original.jpg: fondo quitado, reducido
+    // y alineado por la banda roja (centro del cuadro) y los pies (borde de abajo).
+    //   0-3 caminar · 4 agachado · 5 en el aire · 6 ojos cerrados · 7-9 lanzar
+    // Es más ancho que alto porque la cola (izquierda) y el brazo al lanzar
+    // (derecha) sobresalen; la caja de colisión sigue siendo BODY.PLAYER (36x42).
     key: 'monkey',
     file: 'assets/sprites/monkey.png',
-    frameWidth: 48,
-    frameHeight: 48,
-    enabled: false,
+    frameWidth: 72,
+    frameHeight: 64,
+    enabled: true,
     anims: [
-      { name: 'idle', frames: range(0, 1), frameRate: 3, repeat: -1 },
-      { name: 'walk', frames: range(2, 5), frameRate: 10, repeat: -1 },
-      { name: 'jump', frames: [6], frameRate: 1, repeat: 0 },
-      { name: 'throw', frames: range(7, 8), frameRate: 16, repeat: 0 },
-      { name: 'hurt', frames: [9], frameRate: 1, repeat: 0 }
+      { name: 'idle', frames: [0], frameRate: 1, repeat: 0 },
+      { name: 'walk', frames: range(0, 3), frameRate: 10, repeat: -1 },
+      { name: 'jump', frames: [5], frameRate: 1, repeat: 0 },
+      // 3 cuadros a 15 fps = 200 ms = Player.THROW_ANIM_TIME
+      { name: 'throw', frames: range(7, 9), frameRate: 15, repeat: 0 },
+      { name: 'hurt', frames: [6], frameRate: 1, repeat: 0 }
     ]
   },
   { key: 'dog-terrier', file: 'assets/sprites/dog-terrier.png', frameWidth: 48, frameHeight: 48, enabled: false, anims: dogAnims },
@@ -87,7 +94,7 @@ export const IMAGES: ImageAsset[] = [
   { key: 'mud', file: 'assets/sprites/mud-shot.png', enabled: false },          // disparo
   { key: 'platform', file: 'assets/tiles/platform.png', enabled: false },       // 24x24, se repite
   { key: 'background', file: 'assets/backgrounds/alley.png', enabled: false },  // 1152x648
-  { key: 'life-icon', file: 'assets/sprites/life-icon.png', enabled: false }    // 16x16 cara de mono
+  { key: 'life-icon', file: 'assets/sprites/life-icon.png', enabled: true }     // 16x16 cara de mono (de la hoja del mono)
 ];
 
 // Nombre completo de una animación: animKey('monkey', 'walk') -> 'monkey-walk'

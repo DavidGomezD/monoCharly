@@ -28,13 +28,13 @@ a una pieza a la vez sin romper nada.
 ## sprites/
 | Archivo | Clave | Cuadro | Animaciones (cuadros) |
 |---|---|---|---|
-| `monkey.png` | `monkey` | 48x48 | `idle` (0–1) · `walk` (2–5) · `jump` (6) · `throw` (7–8) · `hurt` (9) |
+| `monkey.png` ✅ | `monkey` | 72x64 | `idle` (0) · `walk` (0–3) · `jump` (5) · `throw` (7–9) · `hurt` (6) · cuadro 4 (agachado) libre |
 | `dog-terrier.png` | `dog-terrier` | 48x48 | `walk` (0–3) · `mud1` (4) · `mud2` (5) · `mud3` (6) · `defeated` (7) |
 | `dog-bulldog.png` | `dog-bulldog` | 48x48 | igual que el terrier |
 | `dog-hound.png` | `dog-hound` | 48x48 | igual que el terrier |
 | `mudball.png` | `mudball` | 48x48 | `roll` (0–3) |
 | `mud-shot.png` | `mud` | 14x14 | — (imagen fija: el disparo) |
-| `life-icon.png` | `life-icon` | 16x16 | — (cara de mono para el HUD) |
+| `life-icon.png` ✅ | `life-icon` | 16x16 | — (cara de mono para el HUD) |
 
 Una hoja (*spritesheet*) son todos los cuadros del mismo tamaño en una
 cuadrícula, numerados de izquierda a derecha y de arriba abajo, empezando en 0.
