@@ -12,8 +12,8 @@ export interface DogBreed {
 }
 
 export const THEME = {
-  title: 'MONO LODOSO',
-  subtitle: 'un mono contra la jauría del callejón',
+  title: 'MONO CHARLY',
+  subtitle: 'contra los perros temerarios del callejón',
 
   colors: {
     // Mono
