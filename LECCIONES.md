@@ -606,6 +606,47 @@ Regla práctica: para la lógica, usa `body`; el sprite solo para lo visual.
 
 ---
 
+## Lección 12 — Pausa y controles configurables ✅  (rama `feature/pausa-controles`)
+
+**Cómo se usa**
+- **P**, **ESC** o el botón **[ II PAUSA ]** del HUD pausan el juego y abren el menú de pausa.
+- En la pausa: **↑ ↓** para elegir, **ENTER** para aceptar, **P / ESC** para continuar (también con el mouse).
+- Para cambiar una tecla: elige la acción, ENTER, y presiona la tecla nueva (ESC cancela).
+  Si esa tecla ya la usaba otra acción, **se intercambian**. P, ESC y ENTER están reservadas.
+- Los controles se guardan en el navegador (`localStorage`) y el menú principal los muestra.
+
+**Archivos**
+- `src/input/controls.ts` (nuevo) → acciones, teclas por defecto, guardar/cargar, nombres legibles.
+- `src/scenes/PauseScene.ts` (nuevo) → el menú de pausa, encima del juego.
+- `Player.ts` → lee **acciones** (`this.keys.jump`) en vez de teclas fijas (`cursors.up`); `reloadControls()`.
+- `GameScene.ts` → abre la pausa, recarga controles al volver y tiene su **reloj de juego**.
+- `Hud.ts` → botón de pausa. `MenuScene.ts` → texto de controles dinámico. `main.ts` → registra la escena.
+
+**🐛 El bug que había que evitar: el reloj que no se pausa**
+`this.time.now` de Phaser es la hora del juego completo: **sigue avanzando aunque la escena esté pausada**.
+Toda la lógica la usaba (bola atrapada 5 s, invulnerabilidad, lodo que se seca, cadencia de disparo).
+Si pausabas 10 s, al volver la bola se escapaba de golpe porque "ya había pasado su tiempo".
+**Arreglo:** `GameScene.gameTime`, un reloj propio que suma `delta` solo en `update()`. Al pausar, deja de sumar.
+Por eso los enemigos ya no usan `runChildUpdate`: la escena les pasa ese reloj.
+Comprobado: con 6.5 s en pausa, el reloj de juego no se movió y la bola siguió atrapada.
+
+**Conceptos**
+| Concepto | Para qué | Equivalente web |
+|---|---|---|
+| `scene.pause()` + `scene.launch('PauseScene')` | Congelar una escena y abrir otra encima | Un modal sobre la página |
+| `scene.resume()` / evento `RESUME` | Volver y reaccionar al regreso | `onClose` del modal |
+| Acciones en vez de teclas | Cambiar teclas sin tocar `Player` | Inyección de dependencias |
+| Reloj propio con `delta` | Tiempo que respeta la pausa | — |
+| `events.once(SHUTDOWN, ...)` para quitar listeners | Que no se acumulen al reiniciar | *cleanup* de `useEffect` |
+
+**Ejercicios**
+1. Cambia las teclas por defecto en `DEFAULT_BINDINGS` (por ejemplo, A / D / W / J).
+2. Reto: que al pausar baje el volumen de la música (cuando haya sonido).
+3. Reto: pausar automáticamente si la ventana pierde el foco (pista: `this.game.events.on('blur', ...)`).
+4. Reto: soporte para control con `this.input.gamepad` usando las mismas acciones.
+
+---
+
 ## Próximas lecciones
 - Sonido: efectos (lanzar lodo, patada, ladridos) y música, cargados desde el manifest en `BootScene`.
 - Game feel: salto variable (soltar la tecla corta el salto), *coyote time*, *jump buffer*.

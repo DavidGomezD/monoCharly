@@ -55,7 +55,6 @@ export const THEME = {
 
   texts: {
     pressStart: 'Presiona ENTER para jugar',
-    controls: 'Flechas: mover   Arriba: saltar   Z: lanzar lodo / patear',
     levelComplete: '¡CALLEJÓN LIMPIO!',
     newLap: (lap: number) => `VUELTA ${lap}: ¡perros más rápidos!`,
     gameOver: 'GAME OVER',

@@ -4,6 +4,7 @@ import { BootScene } from './scenes/BootScene';
 import { MenuScene } from './scenes/MenuScene';
 import { GameScene } from './scenes/GameScene';
 import { GameOverScene } from './scenes/GameOverScene';
+import { PauseScene } from './scenes/PauseScene';
 
 // Configuración general del juego.
 // Piensa en esto como el "App.tsx" de React: aquí se monta todo.
@@ -30,7 +31,8 @@ const config: Phaser.Types.Core.GameConfig = {
     }
   },
   // La primera escena arranca sola: BootScene prepara el arte y pasa al menú.
-  scene: [BootScene, MenuScene, GameScene, GameOverScene]
+  // PauseScene va al final para dibujarse ENCIMA de GameScene.
+  scene: [BootScene, MenuScene, GameScene, GameOverScene, PauseScene]
 };
 
 new Phaser.Game(config);

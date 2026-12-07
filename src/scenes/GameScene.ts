@@ -9,6 +9,7 @@ import { Hud } from '../ui/Hud';
 import { Effects } from '../systems/Effects';
 import { THEME } from '../theme';
 import { getHighScore } from '../utils/highScore';
+import { PAUSE_KEYS } from '../input/controls';
 
 // Una "escena" es una pantalla del juego (menú, nivel, game over...).
 // Ciclo de vida:
@@ -33,6 +34,13 @@ export class GameScene extends Phaser.Scene {
   private gameOver = false;
   private highScore = 0; // récord guardado, leído una vez por nivel
 
+  // RELOJ DE JUEGO: milisegundos jugados en este nivel. Solo avanza en update(),
+  // así que se detiene durante la pausa. NO usar this.time.now para la lógica:
+  // el reloj de Phaser sigue corriendo aunque la escena esté pausada, y al volver
+  // de una pausa larga la bola "ya habría escapado", la invulnerabilidad "ya
+  // habría terminado", etc.
+  private gameTime = 0;
+
   constructor() {
     super('GameScene');
   }
@@ -40,6 +48,7 @@ export class GameScene extends Phaser.Scene {
   create() {
     this.levelDone = false; // importante: create() vuelve a correr al reiniciar la escena
     this.gameOver = false;
+    this.gameTime = 0;
 
     // Si se arrancó esta escena directo (sin menú), poner valores iniciales
     if (this.registry.get(REG.LIVES) === undefined) {
@@ -85,14 +94,50 @@ export class GameScene extends Phaser.Scene {
     this.physics.add.collider(this.enemies, platforms);
     this.setupCollisions();
 
-    this.hud = new Hud(this);
+    this.hud = new Hud(this, () => this.openPause());
     this.refreshHud();
+    this.setupPause();
   }
 
-  update(time: number) {
+  update(_time: number, delta: number) {
     if (this.gameOver) return;
-    this.player.update(time);
+    this.gameTime += delta;
+    const now = this.gameTime;
+    this.player.update(now);
+    for (const obj of this.enemies.getChildren()) (obj as Enemy).update(now);
     this.checkLevelComplete();
+  }
+
+  // =============== PAUSA ===============
+  // P / ESC (o el botón del HUD) pausan ESTA escena y abren PauseScene encima.
+  // scene.pause() detiene update, física, tweens y temporizadores; la escena
+  // se sigue dibujando, por eso el juego se ve congelado detrás del menú.
+  private setupPause() {
+    const keyboard = this.input.keyboard!;
+    const onKey = (event: KeyboardEvent) => {
+      if (!event.repeat && PAUSE_KEYS.includes(event.keyCode)) this.openPause();
+    };
+    keyboard.on('keydown', onKey);
+
+    // Al volver de la pausa: soltar teclas "pegadas" y tomar los controles nuevos
+    const onResume = () => {
+      keyboard.resetKeys();
+      this.player.reloadControls();
+    };
+    this.events.on(Phaser.Scenes.Events.RESUME, onResume);
+
+    // Limpieza al salir de la escena (como el cleanup de un useEffect):
+    // los eventos de la escena sobreviven a restart() y se acumularían.
+    this.events.once(Phaser.Scenes.Events.SHUTDOWN, () => {
+      keyboard.off('keydown', onKey);
+      this.events.off(Phaser.Scenes.Events.RESUME, onResume);
+    });
+  }
+
+  private openPause() {
+    if (this.gameOver || this.levelDone || this.scene.isPaused()) return;
+    this.scene.pause();
+    this.scene.launch('PauseScene');
   }
 
   // =============== REGLAS DE CHOQUE ===============
@@ -111,7 +156,7 @@ export class GameScene extends Phaser.Scene {
         const shot = shotObj as Phaser.Physics.Arcade.Sprite;
         this.effects.splat(shot.x, shot.y); // antes de desactivarlo: aún tiene su posición
         shot.disableBody(true, true);
-        (enemyObj as Enemy).hit(this.time.now);
+        (enemyObj as Enemy).hit(this.gameTime);
         this.addScore(POINTS.MUD_HIT);
       },
       (_shotObj, enemyObj) => {
@@ -129,8 +174,8 @@ export class GameScene extends Phaser.Scene {
         const enemy = enemyObj as Enemy;
         const body = this.player.body;
         // Solo empuja si choca de LADO (parado encima no cuenta)
-        if (body.touching.right && enemy.x > this.player.x) enemy.push(1, this.time.now);
-        else if (body.touching.left && enemy.x < this.player.x) enemy.push(-1, this.time.now);
+        if (body.touching.right && enemy.x > this.player.x) enemy.push(1, this.gameTime);
+        else if (body.touching.left && enemy.x < this.player.x) enemy.push(-1, this.gameTime);
       },
       (_playerObj, enemyObj) => (enemyObj as Enemy).state === 'frozen'
     );
@@ -138,7 +183,7 @@ export class GameScene extends Phaser.Scene {
     // 3. Jugador toca un perro que camina SIN lodo -> pierde una vida.
     //    Con algo de lodo es inofensivo; la bola de lodo se maneja arriba.
     this.physics.add.overlap(this.player, this.enemies, (_playerObj, enemyObj) => {
-      const time = this.time.now;
+      const time = this.gameTime;
       if (!(enemyObj as Enemy).isHarmful) return;
       if (this.gameOver || this.player.isInvulnerable(time)) return;
       this.cameras.main.shake(150, 0.01);

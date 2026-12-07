@@ -67,7 +67,7 @@ export class Enemy extends Phaser.Physics.Arcade.Sprite {
     this.speedMultiplier = speedMultiplier;
 
     this.direction = Phaser.Math.Between(0, 1) === 0 ? -1 : 1;
-    this.nextDecisionAt = scene.time.now + Phaser.Math.Between(1500, 3000);
+    this.nextDecisionAt = -1; // se programa en el primer update(), con el reloj de juego
   }
 
   get isAlive() {
@@ -91,6 +91,7 @@ export class Enemy extends Phaser.Physics.Arcade.Sprite {
 
   // =============== WALK ===============
   private updateWalk(time: number) {
+    if (this.nextDecisionAt < 0) this.nextDecisionAt = time + Phaser.Math.Between(1500, 3000);
     // El lodo se seca y se cae poco a poco si dejan de dispararle
     if (this.mud > 0 && time - this.lastHitAt > Enemy.MELT_DELAY && time >= this.nextMeltAt) {
       this.setMud(this.mud - 1);

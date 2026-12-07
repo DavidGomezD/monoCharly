@@ -2,6 +2,7 @@ import Phaser from 'phaser';
 import { animKey } from '../assets';
 import { BODY } from '../constants';
 import { fitBody, placeOnFeet, playIfExists } from './spriteUtils';
+import { Action, createActionKeys } from '../input/controls';
 
 // El jugador: un mono que lanza bolas de lodo.
 // Extiende Arcade.Sprite: ES un sprite con físicas, y además sabe moverse,
@@ -33,8 +34,9 @@ export class Player extends Phaser.Physics.Arcade.Sprite {
   // solo avisa "quiero disparar hacia acá" y la escena decide.
   onKickAttempt: ((facing: 1 | -1) => boolean) | null = null;
 
-  private cursors: Phaser.Types.Input.Keyboard.CursorKeys;
-  private shootKey: Phaser.Input.Keyboard.Key;
+  // Una tecla por ACCIÓN (izquierda, derecha, saltar, lanzar). Cuál tecla es
+  // cada una lo decide la configuración de controles (src/input/controls.ts).
+  private keys: Record<Action, Phaser.Input.Keyboard.Key>;
   private facing: 1 | -1 = 1;  // 1 = derecha, -1 = izquierda
   private nextShotAt = 0;      // momento (ms) en que se puede volver a disparar
   private invulnerableUntil = 0;
@@ -76,8 +78,7 @@ export class Player extends Phaser.Physics.Arcade.Sprite {
 
     // Controles
     const keyboard = scene.input.keyboard!;
-    this.cursors = keyboard.createCursorKeys();
-    this.shootKey = keyboard.addKey(Phaser.Input.Keyboard.KeyCodes.Z);
+    this.keys = createActionKeys(keyboard);
 
     // Pool de disparos: se reciclan en vez de crearse y destruirse.
     this.shots = scene.physics.add.group({
@@ -113,11 +114,11 @@ export class Player extends Phaser.Physics.Arcade.Sprite {
   // ---------- Comportamientos ----------
 
   private handleMovement() {
-    if (this.cursors.left.isDown) {
+    if (this.keys.left.isDown) {
       this.setVelocityX(-Player.SPEED);
       this.setFlipX(true);
       this.facing = -1;
-    } else if (this.cursors.right.isDown) {
+    } else if (this.keys.right.isDown) {
       this.setVelocityX(Player.SPEED);
       this.setFlipX(false);
       this.facing = 1;
@@ -128,7 +129,7 @@ export class Player extends Phaser.Physics.Arcade.Sprite {
 
   private handleJump() {
     // Solo salta si está en el piso. JustDown evita saltos en bucle.
-    if (Phaser.Input.Keyboard.JustDown(this.cursors.up) && this.isOnGround()) {
+    if (Phaser.Input.Keyboard.JustDown(this.keys.jump) && this.isOnGround()) {
       this.setVelocityY(-Player.JUMP_FORCE);
       this.squash(Player.JUMP_STRETCH.x, Player.JUMP_STRETCH.y);
     }
@@ -136,7 +137,7 @@ export class Player extends Phaser.Physics.Arcade.Sprite {
 
   private handleShooting(time: number) {
     // isDown + cooldown = disparo continuo dejando la tecla presionada.
-    if (this.shootKey.isDown && time >= this.nextShotAt) {
+    if (this.keys.shoot.isDown && time >= this.nextShotAt) {
       if (this.onKickAttempt?.(this.facing)) {
         this.nextShotAt = time + Player.SHOT_COOLDOWN; // la patada también "gasta" el turno
         this.lastThrowAt = time;
@@ -182,6 +183,14 @@ export class Player extends Phaser.Physics.Arcade.Sprite {
         shot.disableBody(true, true);
       }
     }
+  }
+
+  // La escena lo llama al salir de la pausa: si el jugador cambió los controles,
+  // se sueltan las teclas viejas y se toman las nuevas.
+  reloadControls() {
+    const keyboard = this.scene.input.keyboard!;
+    for (const key of Object.values(this.keys)) keyboard.removeKey(key);
+    this.keys = createActionKeys(keyboard);
   }
 
   // ---------- Daño ----------

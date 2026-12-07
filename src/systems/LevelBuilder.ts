@@ -54,10 +54,11 @@ export class LevelBuilder {
 
   // ---------- Enemigos ----------
 
-  // runChildUpdate: el grupo llama update() de cada enemigo en cada frame.
+  // La escena llama update() de cada enemigo en cada frame, con el RELOJ DE JUEGO
+  // (antes lo hacía el grupo con runChildUpdate, pero pasaba el reloj de Phaser,
+  // que sigue corriendo durante la pausa).
   createEnemies(speedMultiplier: number): Phaser.Physics.Arcade.Group {
     const enemies = this.scene.physics.add.group({
-      runChildUpdate: true,
       collideWorldBounds: true
     });
     for (const e of this.level.enemies) {

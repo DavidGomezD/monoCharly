@@ -15,7 +15,7 @@ export interface HudProps {
 
 // HUD (Heads-Up Display) estilo arcade:
 //   1UP 000120        HIGH SCORE 004500        STAGE 3
-//   LIVES 🐵🐵🐵                                VUELTA 2
+//   LIVES 🐵🐵🐵                       VUELTA 2  [ II PAUSA ]
 // Es un "componente de presentación": no sabe de reglas del juego, solo recibe
 // datos en update() y los pinta. Quien decide CUÁNDO actualizar es la escena.
 export class Hud {
@@ -30,7 +30,9 @@ export class Hud {
   private readonly livesLabel: Phaser.GameObjects.Text;
   private readonly lifeIcons: Phaser.GameObjects.Image[] = [];
 
-  constructor(scene: Phaser.Scene) {
+  // onPause: qué hacer al tocar el botón de pausa (lo decide la escena,
+  // igual que pasarle un onClick a un componente de React)
+  constructor(scene: Phaser.Scene, onPause?: () => void) {
     this.scene = scene;
     const { width } = scene.scale;
     const label = (x: number, y: number, color: string = THEME.colors.text) =>
@@ -44,7 +46,24 @@ export class Hud {
     this.stageText = label(width - 16, 8).setOrigin(1, 0);
     // Línea 2
     this.livesLabel = label(16, 36, THEME.colors.soft).setText('LIVES');
-    this.lapText = label(width - 16, 36, THEME.colors.danger).setOrigin(1, 0);
+
+    // Botón de pausa (también se pausa con P / ESC)
+    let lapRight = width - 16;
+    if (onPause) {
+      const button = scene.add
+        .text(width - 16, 36, '[ II PAUSA ]', {
+          fontFamily: FONT, fontSize: '18px', color: THEME.colors.text,
+          backgroundColor: '#00000088', padding: { x: 6, y: 2 }
+        })
+        .setOrigin(1, 0)
+        .setDepth(Hud.DEPTH)
+        .setInteractive({ useHandCursor: true });
+      button.on('pointerover', () => button.setColor(THEME.colors.accent));
+      button.on('pointerout', () => button.setColor(THEME.colors.text));
+      button.on('pointerdown', onPause);
+      lapRight = button.x - button.width - 16;
+    }
+    this.lapText = label(lapRight, 36, THEME.colors.danger).setOrigin(1, 0);
   }
 
   update({ score, highScore, lives, level, lap }: HudProps) {

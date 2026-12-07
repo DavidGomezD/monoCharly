@@ -3,6 +3,7 @@ import { FONT, REG, START_LIVES } from '../constants';
 import { THEME } from '../theme';
 import { addBackdrop } from '../ui/backdrop';
 import { getHighScore } from '../utils/highScore';
+import { controlsSummary } from '../input/controls';
 
 // Pantalla de inicio: título + "Presiona ENTER".
 // Todos los textos vienen de theme.ts.
@@ -53,7 +54,7 @@ export class MenuScene extends Phaser.Scene {
     this.tweens.add({ targets: press, alpha: 0.2, duration: 500, yoyo: true, repeat: -1 });
 
     this.add
-      .text(width / 2, height * 0.8, THEME.texts.controls, {
+      .text(width / 2, height * 0.8, controlsSummary(), { // refleja los controles configurados
         fontFamily: FONT,
         fontSize: '18px',
         color: c.text
