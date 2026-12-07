@@ -20,18 +20,20 @@ export class Player extends Phaser.Physics.Arcade.Sprite {
   // Público: la escena lo necesitará para los choques con enemigos (lección 3)
   readonly shots: Phaser.Physics.Arcade.Group;
 
+  // "Callback prop": la escena le pasa una función que intenta patear una bola
+  // pegada al jugador. Si devuelve true, ese disparo se convierte en patada.
+  // Es como <Player onKick={...} /> en React: el jugador no conoce a los enemigos,
+  // solo avisa "quiero disparar hacia acá" y la escena decide.
+  onKickAttempt: ((facing: 1 | -1) => boolean) | null = null;
+
   private cursors: Phaser.Types.Input.Keyboard.CursorKeys;
   private shootKey: Phaser.Input.Keyboard.Key;
   private facing: 1 | -1 = 1;  // 1 = derecha, -1 = izquierda
   private nextShotAt = 0;      // momento (ms) en que se puede volver a disparar
   private invulnerableUntil = 0;
-  private readonly spawnX: number;
-  private readonly spawnY: number;
 
   constructor(scene: Phaser.Scene, x: number, y: number) {
     super(scene, x, y, 'player');
-    this.spawnX = x;
-    this.spawnY = y;
 
     // Un sprite creado con "new" no aparece solo: hay que agregarlo
     // a la escena (para dibujarlo) y al mundo de físicas (para que tenga body).
@@ -86,6 +88,10 @@ export class Player extends Phaser.Physics.Arcade.Sprite {
   private handleShooting(time: number) {
     // isDown + cooldown = disparo continuo dejando la tecla presionada.
     if (this.shootKey.isDown && time >= this.nextShotAt) {
+      if (this.onKickAttempt?.(this.facing)) {
+        this.nextShotAt = time + Player.SHOT_COOLDOWN; // la patada también "gasta" el turno
+        return;
+      }
       this.shoot(time);
     }
   }
@@ -127,11 +133,12 @@ export class Player extends Phaser.Physics.Arcade.Sprite {
   // ---------- Daño ----------
 
   // Lo llama la escena cuando un enemigo lo toca.
-  hurt(time: number) {
+  // (x, y) = dónde reaparecer: lo elige la escena, que sabe dónde hay enemigos.
+  hurt(time: number, x: number, y: number) {
     if (this.isInvulnerable(time)) return;
 
     this.invulnerableUntil = time + Player.INVULNERABLE_TIME;
-    this.setPosition(this.spawnX, this.spawnY);
+    this.setPosition(x, y);
     this.setVelocity(0, 0);
 
     // Parpadeo mientras es invulnerable (un "tween" anima una propiedad en el tiempo)

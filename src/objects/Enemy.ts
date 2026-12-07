@@ -2,7 +2,7 @@ import Phaser from 'phaser';
 
 // Estados del enemigo (una "máquina de estados"):
 //   walk    -> camina; puede tener algo de nieve encima (0..MAX_SNOW-1)
-//   frozen  -> es una bola de nieve completa; si el jugador la toca, sale rodando
+//   frozen  -> es una bola de nieve SÓLIDA: se puede pisar y empujar; con Z sale rodando
 //   rolling -> rueda, rebota en paredes y elimina a otros enemigos
 //   dead    -> derrotado (se anima y desaparece)
 export type EnemyState = 'walk' | 'frozen' | 'rolling' | 'dead';
@@ -24,6 +24,7 @@ export class Enemy extends Phaser.Physics.Arcade.Sprite {
   static readonly MELT_DELAY = 1200;    // ms sin recibir disparos antes de empezar a derretirse
   static readonly MELT_STEP = 700;      // ms para perder un nivel de nieve
   static readonly FROZEN_TIME = 5000;   // ms que dura como bola antes de escapar
+  static readonly PUSH_SPEED = 70;      // px/s al empujar la bola caminando (lento a propósito)
 
   // --- Rodar ---
   static readonly ROLL_SPEED = 460;
@@ -38,13 +39,19 @@ export class Enemy extends Phaser.Physics.Arcade.Sprite {
   private bounces = 0;
   private nextDecisionAt = 0;
   private edgeDecisionDone = false;
+  private pushDir: 1 | -1 = 1;
+  private pushedUntil = 0;
+  // Multiplicador de velocidad al caminar (vuelta 2, 3...). Se recibe en el
+  // constructor como una "prop": las constantes estáticas no cambian.
+  private readonly speedMultiplier: number;
 
-  constructor(scene: Phaser.Scene, x: number, y: number) {
+  constructor(scene: Phaser.Scene, x: number, y: number, speedMultiplier = 1) {
     // Textura BLANCA + tint de color: así podemos "pintarlo" de nieve gradualmente.
     super(scene, x, y, 'enemy');
     scene.add.existing(this);
     scene.physics.add.existing(this);
     this.setTint(ENEMY_COLOR);
+    this.speedMultiplier = speedMultiplier;
 
     this.direction = Phaser.Math.Between(0, 1) === 0 ? -1 : 1;
     this.nextDecisionAt = scene.time.now + Phaser.Math.Between(1500, 3000);
@@ -103,13 +110,15 @@ export class Enemy extends Phaser.Physics.Arcade.Sprite {
 
     // Mientras más nieve, más lento
     const slow = 1 - this.snow / Enemy.MAX_SNOW;
-    this.setVelocityX(this.direction * Enemy.SPEED * slow);
+    this.setVelocityX(this.direction * Enemy.SPEED * this.speedMultiplier * slow);
     this.setFlipX(this.direction === -1);
   }
 
   // =============== FROZEN ===============
   private updateFrozen(time: number) {
-    this.setVelocityX(0);
+    // Quieta, salvo que el jugador la esté empujando (push() se llama cada frame
+    // mientras la empuja; si deja de hacerlo, pushedUntil vence y se detiene).
+    this.setVelocityX(time < this.pushedUntil ? this.pushDir * Enemy.PUSH_SPEED : 0);
 
     // En el último segundo tiembla: aviso de que está por escapar
     const remaining = this.frozenUntil - time;
@@ -118,6 +127,7 @@ export class Enemy extends Phaser.Physics.Arcade.Sprite {
     if (remaining <= 0) {
       // Escapa con casi toda la nieve, que se irá derritiendo
       this.state = 'walk';
+      this.setPushable(true);
       this.setAngle(0);
       this.setTexture('enemy');
       this.setSnow(Enemy.MAX_SNOW - 1);
@@ -156,10 +166,18 @@ export class Enemy extends Phaser.Physics.Arcade.Sprite {
     }
   }
 
-  // El jugador empujó la bola
+  // El jugador camina contra la bola: se desliza lento mientras la empuje
+  push(direction: 1 | -1, time: number) {
+    if (this.state !== 'frozen') return;
+    this.pushDir = direction;
+    this.pushedUntil = time + 60; // ~4 frames de margen
+  }
+
+  // El jugador la pateó (Z estando pegado a ella)
   kick(direction: 1 | -1) {
     if (this.state !== 'frozen') return;
     this.state = 'rolling';
+    this.setPushable(true);
     this.direction = direction;
     this.bounces = 0;
     this.setAngle(0);
@@ -195,6 +213,11 @@ export class Enemy extends Phaser.Physics.Arcade.Sprite {
     this.frozenUntil = time + Enemy.FROZEN_TIME;
     this.setTexture('snowball');
     this.clearTint();
+    // pushable = false: otros cuerpos dinámicos (el jugador) no la mueven al chocar;
+    // rebotan contra ella. Así se puede pisar como una plataforma y el empuje
+    // lo controlamos nosotros con push(). OJO: no usamos immovable, porque un
+    // cuerpo immovable dejaría de chocar con las plataformas estáticas y se caería.
+    this.setPushable(false);
   }
 
   // Cambia el nivel de nieve y mezcla el color: rojo -> blanco

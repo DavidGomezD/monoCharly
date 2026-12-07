@@ -1,0 +1,82 @@
+import Phaser from 'phaser';
+import { GRAVITY } from '../constants';
+import { findLevelProblems, LevelData, TILE } from '../levels';
+import { Enemy } from '../objects/Enemy';
+import { Player } from '../objects/Player';
+import { Point } from './safeSpawn';
+
+// Convierte un LevelData (datos puros) en objetos de Phaser.
+// Es una "fábrica": la escena le dice QUÉ nivel quiere y el builder sabe CÓMO
+// armarlo. Como un provider de Nest que la escena "inyecta" y usa.
+export class LevelBuilder {
+  constructor(
+    private readonly scene: Phaser.Scene,
+    private readonly level: LevelData
+  ) {
+    // Si el nivel tiene errores de diseño, avisar en la consola del navegador (F12).
+    // Altura máxima del salto: v² / (2·g)  →  560² / 2400 ≈ 130 px
+    const maxJump = Player.JUMP_FORCE ** 2 / (2 * GRAVITY);
+    for (const problem of findLevelProblems(level, maxJump)) {
+      console.warn(`[nivel "${level.name}"] ${problem}`);
+    }
+  }
+
+  // ---------- Plataformas ----------
+
+  createPlatforms(): Phaser.Physics.Arcade.StaticGroup {
+    const platforms = this.scene.physics.add.staticGroup();
+    for (const p of this.level.platforms) {
+      this.addPlatform(platforms, p.x * TILE, p.y * TILE, p.width * TILE);
+    }
+    return platforms;
+  }
+
+  // Crea una plataforma estirando un bloque de 32px al ancho deseado.
+  private addPlatform(group: Phaser.Physics.Arcade.StaticGroup, x: number, y: number, w: number) {
+    const p = group.create(x + w / 2, y + TILE / 2, 'ground') as Phaser.Physics.Arcade.Sprite;
+    p.setDisplaySize(w, TILE);
+    p.refreshBody(); // obligatorio en cuerpos estáticos tras cambiar tamaño
+
+    // Plataforma atravesable ("one-way"): solo es sólida por ARRIBA.
+    // Desde abajo y por los lados se atraviesa.
+    const body = p.body as Phaser.Physics.Arcade.StaticBody;
+    body.checkCollision.down = false;
+    body.checkCollision.left = false;
+    body.checkCollision.right = false;
+  }
+
+  // ---------- Enemigos ----------
+
+  // runChildUpdate: el grupo llama update() de cada enemigo en cada frame.
+  createEnemies(speedMultiplier: number): Phaser.Physics.Arcade.Group {
+    const enemies = this.scene.physics.add.group({
+      runChildUpdate: true,
+      collideWorldBounds: true
+    });
+    for (const e of this.level.enemies) {
+      const pos = LevelBuilder.toPixels(e);
+      enemies.add(new Enemy(this.scene, pos.x, pos.y, speedMultiplier));
+    }
+    return enemies;
+  }
+
+  // ---------- Puntos de aparición (en px) ----------
+
+  get playerStart(): Point {
+    return LevelBuilder.toPixels(this.level.playerStart);
+  }
+
+  // Puntos donde el jugador podría reaparecer: sobre cada plataforma,
+  // en el centro y cerca de cada orilla si es ancha.
+  get spawnPoints(): Point[] {
+    return this.level.platforms.flatMap((p) => {
+      const cols = p.width >= 6 ? [p.x + 2, p.x + p.width / 2, p.x + p.width - 2] : [p.x + p.width / 2];
+      return cols.map((x) => LevelBuilder.toPixels({ x, y: p.y }));
+    });
+  }
+
+  // Celda -> px. El personaje aparece una celda arriba de su plataforma y cae.
+  static toPixels(cell: Point): Point {
+    return { x: cell.x * TILE, y: cell.y * TILE - TILE };
+  }
+}

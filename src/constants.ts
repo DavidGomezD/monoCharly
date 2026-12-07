@@ -1,6 +1,10 @@
 // Constantes compartidas por varias escenas.
 // Tenerlas en un solo lugar evita "números mágicos" repetidos.
 
+// Gravedad del mundo (main.ts). También la usa levels.ts para calcular
+// qué tan alto alcanza el salto al revisar si un nivel es jugable.
+export const GRAVITY = 1200;
+
 export const START_LIVES = 3;
 
 export const POINTS = {

@@ -190,7 +190,7 @@ Es lo mismo que un reducer de React o un flujo de estados de un pedido en Nest.
 2. Reto: puntaje. +10 por disparo que pega, +500 por enemigo arrollado,
    con el texto en pantalla.
 3. Reto: si la bola arrolla a 2 o más enemigos, dar un bonus (como el arcade).
-4. Reto: en vez de patear al tocar, que el jugador la **empuje** caminando y la patee con `Z`.
+4. ~~Reto: en vez de patear al tocar, que el jugador la **empuje** caminando y la patee con `Z`.~~ ✅ Ya implementado (ver lección 7).
 
 ---
 
@@ -227,7 +227,7 @@ MenuScene --ENTER--> GameScene --sin vidas--> GameOverScene --ENTER--> MenuScene
 1. Cambia `START_LIVES` y los valores de `POINTS` en `constants.ts`.
 2. Reto: una vida extra cada 5,000 puntos.
 3. Reto: pausa con `P` (pista: `this.physics.pause()` / `resume()` y un texto "PAUSA").
-4. Reto: que cada nivel tenga un enemigo más que el anterior (usa `REG.LEVEL`).
+4. ~~Reto: que cada nivel tenga un enemigo más que el anterior (usa `REG.LEVEL`).~~ ✅ Ya implementado con niveles como datos (ver lección 7).
 
 **Git**
 ```bash
@@ -239,7 +239,110 @@ git merge feature/vidas-menu   # trae también lo de feature/enemigos
 
 ---
 
+## Lección 7 — Niveles como datos y BootScene ✅  (rama `feature/niveles`)
+
+**Qué cambió**
+1. **BootScene**: la primera escena. Crea todas las texturas una vez y pasa al menú.
+   Aquí irán los `this.load.image(...)` / `this.load.audio(...)` cuando haya arte y sonido.
+2. **Niveles como datos** (`src/levels.ts`): 4 niveles (3, 4, 5 y 6 enemigos).
+   El nivel 1 es el diseño de siempre. Al pasar el 4 vuelves al 1 en la **vuelta 2**,
+   con enemigos un 25% más rápidos por vuelta (máximo x2).
+3. **GameScene adelgazó**: ahora solo orquesta. El nivel lo arma `LevelBuilder`
+   y el HUD es la clase `Hud`.
+4. **La bola congelada es sólida**: puedes **pararte encima** y **empujarla** caminando
+   (se desliza lento). Para **patearla**, pégate a ella y presiona `Z`.
+   Si le disparas desde lejos, se mantiene congelada.
+5. **Reaparición segura**: al perder una vida apareces en `playerStart`, salvo que haya
+   un enemigo a menos de 160 px. En ese caso apareces en el punto libre más cercano
+   sobre alguna plataforma.
+
+**Flujo**
+```
+BootScene --texturas listas--> MenuScene --ENTER--> GameScene --sin vidas--> GameOverScene
+                                                      |  ^
+                                                      +--+ nivel completado: LEVEL+1 → getLevel()
+```
+
+**Archivos**
+```
+src/
+  main.ts                 → configuración (GRAVITY sale de constants.ts)
+  constants.ts            → + GRAVITY
+  levels.ts               → NUEVO: LevelData, LEVELS, getLevel(), findLevelProblems()
+  scenes/
+    BootScene.ts          → NUEVO: genera texturas, luego MenuScene
+    MenuScene.ts
+    GameScene.ts          → orquestador: crea piezas y define las reglas de choque
+    GameOverScene.ts
+  systems/
+    LevelBuilder.ts       → NUEVO: LevelData → plataformas, enemigos y puntos de aparición
+    safeSpawn.ts          → NUEVO: pickSafeSpawn() (función pura)
+  ui/
+    Hud.ts                → NUEVO: update(score, lives, level, lap)
+  objects/
+    Player.ts             → onKickAttempt; hurt(time, x, y)
+    Enemy.ts              → speedMultiplier, push(), bola sólida (pushable = false)
+  utils/highScore.ts
+```
+
+**Cómo se escribe un nivel** (unidades = **celdas de 32 px**; la pantalla mide 24 × 21)
+```ts
+{
+  name: 'Mi nivel',
+  platforms: [
+    { x: 0, y: 20, width: 24 },   // piso: columna 0, fila 20, 24 de ancho
+    { x: 3, y: 16, width: 18 }    // x = borde izquierdo, y = fila donde se pisa
+  ],
+  enemies: [{ x: 12, y: 16 }],    // x = centro, y = fila de la plataforma donde aparece
+  playerStart: { x: 12, y: 20 }
+}
+```
+Se eligieron celdas en vez de la resolución lógica 256×224 porque el diseño original
+cae exacto en la cuadrícula de 32 px (en 256×224 el piso quedaría en y = 213.33).
+**Regla del salto:** `v² / 2g = 560² / 2400 ≈ 130 px`, o sea **4 filas como máximo**
+entre una plataforma y la de arriba. Además deben encimarse en horizontal o quedar a
+2 columnas o menos. `findLevelProblems()` lo revisa al cargar el nivel, y si algo
+falla avisa en la consola del navegador (F12).
+
+**Conceptos**
+| Concepto | Para qué | Equivalente web |
+|---|---|---|
+| Escena de *boot* | Preparar recursos antes de mostrar nada | `main.ts` de Nest / `<Suspense>` |
+| Niveles como datos (`LevelData`) | Separar el contenido de la lógica | Array de objetos que renderizas con `.map()` / un seed |
+| `LevelBuilder` | Convertir datos en objetos de Phaser | Factory / provider de Nest |
+| `Hud` | Pintar datos que recibe; no decide nada | Componente de presentación |
+| `onKickAttempt` | El jugador avisa y la escena decide | Callback prop: `<Player onKick={...} />` |
+| `findLevelProblems`, `pickSafeSpawn` | Lógica pura, sin Phaser, fácil de probar | Validador de DTO / función de un service |
+| `setPushable(false)` | Que el jugador choque con la bola sin moverla (el empuje lo controlamos nosotros) | — |
+| `collider` con *processCallback* | Que la bola sea sólida solo cuando está `frozen` | Un guard que filtra |
+| Multiplicador por constructor | Enemigos más rápidos sin tocar `Enemy.SPEED` | Pasar una prop en vez de editar una constante |
+
+**¿Por qué las reglas de choque siguen en `GameScene`?** Cada regla toca el estado de
+la partida (puntos, vidas, `gameOver`, cámara). Si las sacas a otro archivo, tendrías
+que pasarle todo eso como parámetro (como el *prop drilling*). Por eso quedaron en
+un solo método, `setupCollisions()`, que se lee como una lista de reglas.
+
+**Ejercicios**
+1. **Diseña tu propio nivel** en `levels.ts` y ponlo de primero en `LEVELS` para probarlo
+   rápido. Rompe la regla a propósito (una plataforma 5 filas arriba) y revisa el aviso en la consola.
+2. Cambia `LAP_SPEED_BONUS` y `Enemy.PUSH_SPEED`. ¿Qué tan rápido puede ir la vuelta 3 antes de que sea injusta?
+3. Reto: agrega un `background` (color) opcional a `LevelData` y aplícalo con
+   `this.cameras.main.setBackgroundColor(...)`.
+4. Reto: patear también "al tocarla con impulso". Si el jugador cae sobre el costado de la
+   bola o corre contra ella justo después de saltar, que salga rodando sin presionar `Z`.
+   Pista: guarda `player.body.velocity` en el callback del collider.
+
+**Git**
+```bash
+git add .
+git commit -m "Lección 7: niveles como datos, BootScene, HUD y bola empujable"
+git switch main
+git merge feature/niveles
+```
+
+---
+
 ## Próximas lecciones
-- Varios niveles definidos como datos.
-- Sprites y animaciones.
-- Sonidos.
+- Sonido: efectos (disparo, patada, golpe) y música, cargados en `BootScene`.
+- Game feel: salto variable (soltar la tecla corta el salto), *coyote time*, *jump buffer*.
+- Sprites y animaciones: reemplazar las figuras por arte y `this.anims.create(...)`.
