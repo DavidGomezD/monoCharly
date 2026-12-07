@@ -1,52 +1,56 @@
 import Phaser from 'phaser';
+import { animKey, IMAGES, SPRITESHEETS } from '../assets';
+import { generateMissingTextures } from '../art/placeholders';
 
 // Escena de arranque: prepara TODOS los recursos una sola vez y pasa al menú.
 // Es como el "bootstrap" de una app Nest (main.ts) o el <Suspense> de React:
 // nada se muestra hasta que lo necesario está listo.
 //
-// Antes las texturas se creaban en GameScene.preload(), así que había que
-// revisar "¿ya existe?" cada vez que el nivel se reiniciaba. Las texturas viven
-// en el TextureManager GLOBAL del juego, así que basta con crearlas aquí una vez.
+// Orden:
+//   preload() -> carga los PNG reales que estén activados en src/assets.ts
+//   create()  -> 1. crea las animaciones de esos PNG
+//                2. genera con Graphics todo lo que falte (figuras provisionales)
+//                3. pasa al menú
+// Las texturas y animaciones son GLOBALES del juego: cualquier escena las usa.
 export class BootScene extends Phaser.Scene {
   constructor() {
     super('BootScene');
   }
 
   preload() {
-    // Cuando haya arte de verdad, los archivos se cargan AQUÍ, por ejemplo:
-    //   this.load.image('player', 'assets/player.png');
-    //   this.load.spritesheet('enemy', 'assets/enemy.png', { frameWidth: 34, frameHeight: 34 });
-    //   this.load.audio('shoot', 'assets/sfx/shoot.wav');
-    // Phaser espera a que todo termine de cargar antes de llamar a create().
+    // Si un archivo activado no existe, avisamos y seguimos: create() pondrá la figura.
+    this.load.on(Phaser.Loader.Events.FILE_LOAD_ERROR, (file: Phaser.Loader.File) => {
+      console.warn(`[assets] no se pudo cargar "${file.src}"; se usará la figura generada`);
+    });
+
+    for (const s of SPRITESHEETS) {
+      if (!s.enabled) continue;
+      this.load.spritesheet(s.key, s.file, { frameWidth: s.frameWidth, frameHeight: s.frameHeight });
+    }
+    for (const img of IMAGES) {
+      if (img.enabled) this.load.image(img.key, img.file);
+    }
+    // Aquí irá también el audio (lección de sonido): this.load.audio('throw', 'assets/audio/throw.wav');
   }
 
   create() {
-    // Todavía no tenemos arte, así que generamos texturas con figuras.
-    this.makeRectTexture('player', 36, 42, 0xffffff);
-    this.makeRectTexture('ground', 32, 32, 0x7e2553);
-    this.makeCircleTexture('snow', 7, 0xc2e6ff);
-    // Enemigo BLANCO: el color se le da con tint (así se puede "pintar" de nieve)
-    this.makeRectTexture('enemy', 34, 34, 0xffffff);
-    this.makeCircleTexture('snowball', 17, 0xe8f6ff); // mismo tamaño que el enemigo
+    // 1. Animaciones: SOLO de las hojas reales que sí se cargaron.
+    //    Player y Enemy preguntan "¿existe 'monkey-walk'?" y si no, usan la figura quieta.
+    for (const s of SPRITESHEETS) {
+      if (!s.enabled || !this.textures.exists(s.key)) continue;
+      for (const a of s.anims) {
+        this.anims.create({
+          key: animKey(s.key, a.name),
+          frames: this.anims.generateFrameNumbers(s.key, { frames: a.frames }),
+          frameRate: a.frameRate,
+          repeat: a.repeat
+        });
+      }
+    }
+
+    // 2. Figuras provisionales para todo lo que no vino de archivo
+    generateMissingTextures(this);
 
     this.scene.start('MenuScene');
-  }
-
-  // Dibuja un rectángulo y lo guarda como textura reutilizable.
-  private makeRectTexture(key: string, w: number, h: number, color: number) {
-    const g = this.add.graphics();
-    g.fillStyle(color, 1);
-    g.fillRect(0, 0, w, h);
-    g.generateTexture(key, w, h);
-    g.destroy();
-  }
-
-  // Igual pero con un círculo (para las bolas de nieve).
-  private makeCircleTexture(key: string, radius: number, color: number) {
-    const g = this.add.graphics();
-    g.fillStyle(color, 1);
-    g.fillCircle(radius, radius, radius);
-    g.generateTexture(key, radius * 2, radius * 2);
-    g.destroy();
   }
 }

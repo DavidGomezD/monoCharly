@@ -2,29 +2,31 @@
 // sino como objetos simples. Es como pasar de JSX "a mano" a un array que
 // se recorre con .map(): para crear un nivel nuevo no tocas la lógica, solo agregas datos.
 // (También es lo que harías en Nest con un seed o un archivo de configuración.)
+
+import { GAME_HEIGHT, GAME_WIDTH, PIXEL_SCALE } from './constants';
 //
-// ---------- UNIDADES: CELDAS de 32 px ----------
-// La pantalla mide 768x672 px = 24 columnas x 21 filas de 32 px.
-//   x: columna (0 = borde izquierdo, 24 = borde derecho)
-//   y: fila    (0 = arriba, 20 = el piso)
-// ¿Por qué celdas y no la resolución lógica 256x224? Porque el bloque de plataforma
-// mide 32 px y el diseño original cae exacto en esta cuadrícula; en 256x224 el piso
-// quedaría en y = 213.33. Además, con celdas es fácil contar "4 filas = un salto".
+// ---------- UNIDADES: CELDAS de 24 px (= 8 px lógicos x3) ----------
+// La pantalla mide 1152x648 px (384x216 lógicos x3) = 48 columnas x 27 filas.
+//   x: columna (0 = borde izquierdo, 48 = borde derecho)
+//   y: fila    (0 = arriba, 26 = el piso)
+// ¿Por qué 24 px? Es el "tile" clásico de 8x8 px lógicos, y divide exacto los
+// dos lados de la pantalla (con 32 px, 648 / 32 = 20.25 filas: no cuadra).
+// Las filas 0 a 2 quedan libres para el HUD.
 //
-//   0         6         12        18      24   <- columnas
-//   +---------+---------+---------+---------+
-//   |                                       |  fila 0
-//   |                ...                    |
-//   |=======================================|  fila 20 = piso
+//   0           12          24          36        48   <- columnas
+//   +-----------+-----------+-----------+-----------+
+//   | 1UP        HIGH SCORE             STAGE        |  filas 0-2: HUD
+//   |                     ...                       |
+//   |===============================================|  fila 26 = piso
 //
 // Plataforma { x, y, width }: x = columna del borde IZQUIERDO, y = fila de su cara
 //   de arriba (donde se pisa), width = ancho en columnas.
 // Enemigo / jugador { x, y }: x = columna del CENTRO (puede tener decimales),
 //   y = fila de la plataforma sobre la que se paran. Aparecen una celda arriba y caen.
 
-export const TILE = 32;
-export const COLS = 24;
-export const ROWS = 21;
+export const TILE = 8 * PIXEL_SCALE; // 24
+export const COLS = GAME_WIDTH / TILE; // 48
+export const ROWS = GAME_HEIGHT / TILE; // 27
 
 export interface Cell {
   x: number;
@@ -46,87 +48,88 @@ export interface LevelData {
 
 // ---------- Los niveles ----------
 // Regla para que todo sea alcanzable: entre una plataforma y la de arriba
-// caben como máximo 4 filas (128 px; el salto llega a ~130 px) y deben
+// caben como máximo 5 filas (120 px; el salto llega a ~130 px) y deben
 // quedar encimadas en horizontal o casi (ver findLevelProblems más abajo).
+// Todos usan los mismos pisos: filas 26 (piso), 21, 16, 11 y 6.
 export const LEVELS: LevelData[] = [
   {
-    // Nivel 1 = el diseño original de las lecciones anteriores
+    // Nivel 1 = el diseño original, estirado a pantalla panorámica
     name: 'Pisos clásicos',
     platforms: [
-      { x: 0, y: 20, width: 24 }, // piso
-      { x: 3, y: 16, width: 18 },
-      { x: 0, y: 12, width: 10 },
-      { x: 14, y: 12, width: 10 },
-      { x: 5, y: 8, width: 14 }
+      { x: 0, y: 26, width: 48 }, // piso
+      { x: 6, y: 21, width: 36 },
+      { x: 0, y: 16, width: 20 },
+      { x: 28, y: 16, width: 20 },
+      { x: 10, y: 11, width: 28 }
     ],
     enemies: [
-      { x: 4, y: 12 },
-      { x: 20, y: 12 },
-      { x: 12, y: 16 }
+      { x: 8, y: 16 },
+      { x: 40, y: 16 },
+      { x: 24, y: 21 }
     ],
-    playerStart: { x: 12, y: 20 }
+    playerStart: { x: 24, y: 26 }
   },
   {
     name: 'Escalera',
     platforms: [
-      { x: 0, y: 20, width: 24 },
-      { x: 0, y: 16, width: 8 },
-      { x: 16, y: 16, width: 8 },
-      { x: 6, y: 12, width: 12 },
-      { x: 0, y: 8, width: 8 },
-      { x: 16, y: 8, width: 8 },
-      { x: 8, y: 4, width: 8 }
+      { x: 0, y: 26, width: 48 },
+      { x: 0, y: 21, width: 16 },
+      { x: 32, y: 21, width: 16 },
+      { x: 12, y: 16, width: 24 },
+      { x: 0, y: 11, width: 16 },
+      { x: 32, y: 11, width: 16 },
+      { x: 16, y: 6, width: 16 }
     ],
     enemies: [
-      { x: 12, y: 4 },
-      { x: 3, y: 8 },
-      { x: 20, y: 8 },
-      { x: 12, y: 12 }
+      { x: 24, y: 6 },
+      { x: 6, y: 11 },
+      { x: 42, y: 11 },
+      { x: 24, y: 16 }
     ],
-    playerStart: { x: 12, y: 20 }
+    playerStart: { x: 24, y: 26 }
   },
   {
     name: 'Pilares',
     platforms: [
-      { x: 0, y: 20, width: 24 },
-      { x: 2, y: 16, width: 6 },
-      { x: 9, y: 16, width: 6 },
-      { x: 16, y: 16, width: 6 },
-      { x: 0, y: 12, width: 5 },
-      { x: 6, y: 12, width: 12 },
-      { x: 19, y: 12, width: 5 },
-      { x: 3, y: 8, width: 6 },
-      { x: 15, y: 8, width: 6 },
-      { x: 9, y: 4, width: 6 }
+      { x: 0, y: 26, width: 48 },
+      { x: 4, y: 21, width: 12 },
+      { x: 18, y: 21, width: 12 },
+      { x: 32, y: 21, width: 12 },
+      { x: 0, y: 16, width: 10 },
+      { x: 12, y: 16, width: 24 },
+      { x: 38, y: 16, width: 10 },
+      { x: 6, y: 11, width: 12 },
+      { x: 30, y: 11, width: 12 },
+      { x: 18, y: 6, width: 12 }
     ],
     enemies: [
-      { x: 12, y: 4 },
-      { x: 5, y: 8 },
-      { x: 18, y: 8 },
-      { x: 2, y: 12 },
-      { x: 21, y: 12 }
+      { x: 24, y: 6 },
+      { x: 10, y: 11 },
+      { x: 36, y: 11 },
+      { x: 4, y: 16 },
+      { x: 43, y: 16 }
     ],
-    playerStart: { x: 12, y: 20 }
+    playerStart: { x: 24, y: 26 }
   },
   {
     name: 'Zigzag',
     platforms: [
-      { x: 0, y: 20, width: 24 },
-      { x: 0, y: 16, width: 14 },
-      { x: 20, y: 16, width: 4 },
-      { x: 10, y: 12, width: 14 },
-      { x: 0, y: 8, width: 14 },
-      { x: 10, y: 4, width: 14 }
+      { x: 0, y: 26, width: 48 },
+      { x: 0, y: 21, width: 28 },
+      { x: 40, y: 21, width: 8 },
+      { x: 20, y: 16, width: 28 },
+      { x: 0, y: 11, width: 28 },
+      { x: 20, y: 6, width: 28 }
     ],
     enemies: [
-      { x: 3, y: 16 },
-      { x: 22, y: 16 },
-      { x: 18, y: 12 },
-      { x: 5, y: 8 },
-      { x: 14, y: 4 },
-      { x: 21, y: 4 }
+      { x: 6, y: 21 },
+      { x: 44, y: 21 },
+      { x: 36, y: 16 },
+      { x: 10, y: 11 },
+      { x: 28, y: 6 },
+      { x: 42, y: 6 }
     ],
-    playerStart: { x: 17, y: 20 }
+    playerStart: { x: 34, y: 26 }
   }
 ];
 

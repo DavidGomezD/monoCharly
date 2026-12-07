@@ -1,14 +1,19 @@
 import Phaser from 'phaser';
+import { animKey } from '../assets';
+import { BODY } from '../constants';
+import { DogBreed, THEME } from '../theme';
+import { fitBody, playIfExists } from './spriteUtils';
 
-// Estados del enemigo (una "máquina de estados"):
-//   walk    -> camina; puede tener algo de nieve encima (0..MAX_SNOW-1)
-//   frozen  -> es una bola de nieve SÓLIDA: se puede pisar y empujar; con Z sale rodando
+// El enemigo: un perro callejero de raza al azar.
+// Estados (una "máquina de estados"):
+//   walk    -> camina; puede tener algo de lodo encima (0..MAX_MUD-1)
+//   frozen  -> atrapado en una bola de lodo SÓLIDA: se puede pisar y empujar; con Z sale rodando
 //   rolling -> rueda, rebota en paredes y elimina a otros enemigos
 //   dead    -> derrotado (se anima y desaparece)
+// ('frozen' es el nombre de la MECÁNICA: el perro queda inmóvil dentro de la bola.)
 export type EnemyState = 'walk' | 'frozen' | 'rolling' | 'dead';
 
-const ENEMY_COLOR = 0xff004d;
-const SNOW_COLOR = 0xe8f6ff;
+const MUDBALL_TEXTURE = 'mudball';
 
 export class Enemy extends Phaser.Physics.Arcade.Sprite {
   declare body: Phaser.Physics.Arcade.Body;
@@ -19,10 +24,10 @@ export class Enemy extends Phaser.Physics.Arcade.Sprite {
   static readonly JUMP_CHANCE = 0.35;   // probabilidad de saltar en cada "decisión"
   static readonly DROP_CHANCE = 0.4;    // probabilidad de dejarse caer en una orilla
 
-  // --- Nieve ---
-  static readonly MAX_SNOW = 4;         // disparos para convertirlo en bola
-  static readonly MELT_DELAY = 1200;    // ms sin recibir disparos antes de empezar a derretirse
-  static readonly MELT_STEP = 700;      // ms para perder un nivel de nieve
+  // --- Lodo ---
+  static readonly MAX_MUD = 4;          // disparos para convertirlo en bola
+  static readonly MELT_DELAY = 1200;    // ms sin recibir disparos antes de empezar a secarse
+  static readonly MELT_STEP = 700;      // ms para perder un nivel de lodo
   static readonly FROZEN_TIME = 5000;   // ms que dura como bola antes de escapar
   static readonly PUSH_SPEED = 70;      // px/s al empujar la bola caminando (lento a propósito)
 
@@ -31,7 +36,7 @@ export class Enemy extends Phaser.Physics.Arcade.Sprite {
   static readonly MAX_BOUNCES = 4;      // rebotes en pared antes de romperse
 
   state: EnemyState = 'walk';
-  private snow = 0;
+  private mud = 0;
   private direction: 1 | -1;
   private lastHitAt = 0;
   private nextMeltAt = 0;
@@ -44,13 +49,20 @@ export class Enemy extends Phaser.Physics.Arcade.Sprite {
   // Multiplicador de velocidad al caminar (vuelta 2, 3...). Se recibe en el
   // constructor como una "prop": las constantes estáticas no cambian.
   private readonly speedMultiplier: number;
+  // Raza y su textura ('dog-terrier', 'dog-bulldog'...). Las animaciones
+  // de esa raza se llaman 'dog-terrier-walk', 'dog-terrier-mud1', etc.
+  readonly breed: DogBreed;
+  private readonly dogTexture: string;
 
   constructor(scene: Phaser.Scene, x: number, y: number, speedMultiplier = 1) {
-    // Textura BLANCA + tint de color: así podemos "pintarlo" de nieve gradualmente.
-    super(scene, x, y, 'enemy');
+    // La raza se elige ANTES de super() porque define la textura inicial
+    const breed = Phaser.Utils.Array.GetRandom([...THEME.dogs]) as DogBreed;
+    super(scene, x, y, `dog-${breed.id}`);
+    this.breed = breed;
+    this.dogTexture = `dog-${breed.id}`;
     scene.add.existing(this);
     scene.physics.add.existing(this);
-    this.setTint(ENEMY_COLOR);
+    fitBody(this, BODY.ENEMY.width, BODY.ENEMY.height);
     this.speedMultiplier = speedMultiplier;
 
     this.direction = Phaser.Math.Between(0, 1) === 0 ? -1 : 1;
@@ -61,9 +73,9 @@ export class Enemy extends Phaser.Physics.Arcade.Sprite {
     return this.state !== 'dead';
   }
 
-  // Solo hace daño si camina sin nada de nieve encima
+  // Solo hace daño si camina sin nada de lodo encima
   get isHarmful() {
-    return this.state === 'walk' && this.snow === 0;
+    return this.state === 'walk' && this.mud === 0;
   }
 
   // Lo llama el grupo automáticamente (runChildUpdate: true) en cada frame.
@@ -78,9 +90,9 @@ export class Enemy extends Phaser.Physics.Arcade.Sprite {
 
   // =============== WALK ===============
   private updateWalk(time: number) {
-    // Derretirse poco a poco si dejan de dispararle
-    if (this.snow > 0 && time - this.lastHitAt > Enemy.MELT_DELAY && time >= this.nextMeltAt) {
-      this.setSnow(this.snow - 1);
+    // El lodo se seca y se cae poco a poco si dejan de dispararle
+    if (this.mud > 0 && time - this.lastHitAt > Enemy.MELT_DELAY && time >= this.nextMeltAt) {
+      this.setMud(this.mud - 1);
       this.nextMeltAt = time + Enemy.MELT_STEP;
     }
 
@@ -102,16 +114,19 @@ export class Enemy extends Phaser.Physics.Arcade.Sprite {
       }
     }
 
-    // Saltar de vez en cuando (no si trae nieve encima)
-    if (onGround && this.snow === 0 && time >= this.nextDecisionAt) {
+    // Saltar de vez en cuando (no si trae lodo encima)
+    if (onGround && this.mud === 0 && time >= this.nextDecisionAt) {
       if (Math.random() < Enemy.JUMP_CHANCE) this.setVelocityY(-Enemy.JUMP_FORCE);
       this.nextDecisionAt = time + Phaser.Math.Between(1500, 3000);
     }
 
-    // Mientras más nieve, más lento
-    const slow = 1 - this.snow / Enemy.MAX_SNOW;
+    // Mientras más lodo, más lento
+    const slow = 1 - this.mud / Enemy.MAX_MUD;
     this.setVelocityX(this.direction * Enemy.SPEED * this.speedMultiplier * slow);
     this.setFlipX(this.direction === -1);
+
+    // Sin lodo: animación de caminar (si hay arte real). Con lodo, setMud() ya puso su cuadro.
+    if (this.mud === 0) playIfExists(this, animKey(this.dogTexture, 'walk'));
   }
 
   // =============== FROZEN ===============
@@ -125,12 +140,12 @@ export class Enemy extends Phaser.Physics.Arcade.Sprite {
     this.setAngle(remaining < 1000 ? Phaser.Math.Between(-6, 6) : 0);
 
     if (remaining <= 0) {
-      // Escapa con casi toda la nieve, que se irá derritiendo
+      // Escapa con casi todo el lodo, que se irá secando
       this.state = 'walk';
       this.setPushable(true);
       this.setAngle(0);
-      this.setTexture('enemy');
-      this.setSnow(Enemy.MAX_SNOW - 1);
+      this.setDogTexture();
+      this.setMud(Enemy.MAX_MUD - 1);
       this.lastHitAt = time;
     }
   }
@@ -148,20 +163,23 @@ export class Enemy extends Phaser.Physics.Arcade.Sprite {
     if (this.y > this.scene.scale.height + 60) return this.defeat();
 
     this.setVelocityX(this.direction * Enemy.ROLL_SPEED);
-    this.angle += this.direction * 12; // giro visual (el body sigue siendo una caja)
+    // Con arte real se usa la animación 'mudball-roll'; si no, giramos la figura
+    // (es solo visual: el body sigue siendo una caja)
+    this.setFlipX(this.direction === -1);
+    if (!playIfExists(this, animKey(MUDBALL_TEXTURE, 'roll'))) this.angle += this.direction * 12;
   }
 
   // =============== ACCIONES (las llama la escena) ===============
 
-  // Una bola de nieve del jugador lo tocó
+  // Un disparo de lodo del jugador lo tocó
   hit(time: number) {
     if (this.state === 'walk') {
       this.lastHitAt = time;
       this.nextMeltAt = time + Enemy.MELT_STEP;
-      this.setSnow(this.snow + 1);
-      if (this.snow >= Enemy.MAX_SNOW) this.freeze(time);
+      this.setMud(this.mud + 1);
+      if (this.mud >= Enemy.MAX_MUD) this.freeze(time);
     } else if (this.state === 'frozen') {
-      // Seguir disparándole a la bola la mantiene congelada
+      // Seguir disparándole a la bola la mantiene atrapada
       this.frozenUntil = time + Enemy.FROZEN_TIME;
     }
   }
@@ -194,6 +212,10 @@ export class Enemy extends Phaser.Physics.Arcade.Sprite {
     this.emit('defeated', byBall);
     this.disableBody(false, false); // sin física, pero aún visible para la animación
 
+    // Un perro arrollado muestra su pose de derrota (si hay arte real)
+    this.anims.stop();
+    if (this.texture.key === this.dogTexture) playIfExists(this, animKey(this.dogTexture, 'defeated'));
+
     this.scene.tweens.add({
       targets: this,
       y: this.y - 60,
@@ -211,7 +233,9 @@ export class Enemy extends Phaser.Physics.Arcade.Sprite {
   private freeze(time: number) {
     this.state = 'frozen';
     this.frozenUntil = time + Enemy.FROZEN_TIME;
-    this.setTexture('snowball');
+    this.anims.stop(); // si no, la animación del perro volvería a poner su textura
+    this.setTexture(MUDBALL_TEXTURE);
+    fitBody(this, BODY.MUDBALL.width, BODY.MUDBALL.height);
     this.clearTint();
     // pushable = false: otros cuerpos dinámicos (el jugador) no la mueven al chocar;
     // rebotan contra ella. Así se puede pisar como una plataforma y el empuje
@@ -220,13 +244,32 @@ export class Enemy extends Phaser.Physics.Arcade.Sprite {
     this.setPushable(false);
   }
 
-  // Cambia el nivel de nieve y mezcla el color: rojo -> blanco
-  private setSnow(value: number) {
-    this.snow = Phaser.Math.Clamp(value, 0, Enemy.MAX_SNOW);
-    const t = (this.snow / Enemy.MAX_SNOW) * 100;
+  private setDogTexture() {
+    this.anims.stop();
+    this.setTexture(this.dogTexture);
+    fitBody(this, BODY.ENEMY.width, BODY.ENEMY.height);
+  }
+
+  // Cambia el nivel de lodo.
+  //  - Con arte real: muestra el cuadro 'mud1', 'mud2' o 'mud3' de su raza.
+  //  - Sin arte: tint que va del color del perro -> café lodo.
+  //    (tint MULTIPLICA el color: blanco 0xffffff = sin cambio; por eso el
+  //     punto de partida es blanco y no el color de la raza)
+  private setMud(value: number) {
+    this.mud = Phaser.Math.Clamp(value, 0, Enemy.MAX_MUD);
+
+    if (this.mud > 0 && playIfExists(this, animKey(this.dogTexture, `mud${this.mud}`))) {
+      this.clearTint();
+      return;
+    }
+    if (this.mud === 0) {
+      this.clearTint();
+      return;
+    }
+    const t = (this.mud / Enemy.MAX_MUD) * 100;
     const c = Phaser.Display.Color.Interpolate.ColorWithColor(
-      Phaser.Display.Color.ValueToColor(ENEMY_COLOR),
-      Phaser.Display.Color.ValueToColor(SNOW_COLOR),
+      Phaser.Display.Color.ValueToColor(0xffffff),
+      Phaser.Display.Color.ValueToColor(THEME.colors.mud),
       100,
       t
     );

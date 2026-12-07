@@ -1,0 +1,181 @@
+import Phaser from 'phaser';
+import { BODY, GAME_HEIGHT, GAME_WIDTH } from '../constants';
+import { DogBreed, THEME } from '../theme';
+import { createBackground } from './background';
+
+// Figuras PROVISIONALES dibujadas con Graphics.
+// Cada función genera una textura con la misma CLAVE que tendría el PNG real
+// (ver src/assets.ts). Solo se generan las que NO se cargaron de archivo:
+// es el patrón "fallback", como un <img onError={...}> que pone un placeholder.
+//
+// Todas miran hacia la DERECHA: el juego las voltea con setFlipX().
+
+const C = THEME.colors;
+
+export function generateMissingTextures(scene: Phaser.Scene) {
+  const make = (key: string, w: number, h: number, draw: (g: Phaser.GameObjects.Graphics) => void) => {
+    if (scene.textures.exists(key)) return; // ya vino de un PNG real
+    const g = scene.add.graphics();
+    draw(g);
+    g.generateTexture(key, w, h);
+    g.destroy();
+  };
+
+  make('monkey', BODY.PLAYER.width, BODY.PLAYER.height, drawMonkey);
+  for (const breed of THEME.dogs) {
+    make(`dog-${breed.id}`, BODY.ENEMY.width, BODY.ENEMY.height, (g) => drawDog(g, breed));
+  }
+  make('mudball', BODY.MUDBALL.width, BODY.MUDBALL.height, drawMudball);
+  make('mud', 14, 14, drawMudShot);
+  make('platform', 24, 24, drawPlatformTile);
+  make('life-icon', 16, 16, drawLifeIcon);
+
+  if (!scene.textures.exists('background')) createBackground(scene, 'background', GAME_WIDTH, GAME_HEIGHT);
+}
+
+// ---------- Mono (36x42) ----------
+function drawMonkey(g: Phaser.GameObjects.Graphics) {
+  // Cola (atrás, a la izquierda)
+  g.fillStyle(C.monkey);
+  g.fillRect(2, 22, 3, 12);
+  g.fillRect(2, 22, 8, 3);
+  // Cuerpo, panza y patas
+  g.fillRoundedRect(9, 20, 20, 16, 5);
+  g.fillStyle(C.monkeyFace);
+  g.fillEllipse(20, 29, 10, 10);
+  g.fillStyle(C.monkey);
+  g.fillRect(11, 34, 6, 7);
+  g.fillRect(21, 34, 6, 7);
+  g.fillStyle(C.monkeyFace);
+  g.fillRect(11, 40, 7, 2);
+  g.fillRect(21, 40, 7, 2);
+  // Brazo listo para lanzar
+  g.fillStyle(C.monkey);
+  g.fillRect(26, 22, 6, 5);
+  g.fillStyle(C.monkeyFace);
+  g.fillCircle(32, 24, 3);
+  // Orejas
+  g.fillStyle(C.monkey);
+  g.fillCircle(6, 14, 4);
+  g.fillCircle(30, 14, 4);
+  g.fillStyle(C.monkeyFace);
+  g.fillCircle(6, 14, 2);
+  g.fillCircle(30, 14, 2);
+  // Cabeza y hocico
+  g.fillStyle(C.monkey);
+  g.fillCircle(18, 13, 11);
+  g.fillStyle(C.monkeyFace);
+  g.fillEllipse(21, 16, 14, 11);
+  // Banda roja con las puntas del nudo volando hacia atrás
+  g.fillStyle(C.monkeyBand);
+  g.fillRect(8, 5, 21, 4);
+  g.fillTriangle(9, 6, 0, 2, 2, 9);
+  g.fillTriangle(9, 7, 0, 11, 5, 12);
+  // Ojos y boca
+  g.fillStyle(0x000000);
+  g.fillCircle(19, 13, 1.6);
+  g.fillCircle(25, 13, 1.6);
+  g.fillRect(21, 19, 5, 1);
+}
+
+// ---------- Perros (34x34), uno por raza ----------
+function drawDog(g: Phaser.GameObjects.Graphics, breed: DogBreed) {
+  const { body, detail } = breed;
+
+  // Cola
+  g.fillStyle(breed.id === 'hound' ? body : detail);
+  g.fillRect(1, breed.id === 'hound' ? 8 : 12, 3, breed.id === 'hound' ? 10 : 7);
+
+  // Cuerpo y patas (el bulldog es más ancho y bajito)
+  g.fillStyle(body);
+  if (breed.id === 'bulldog') g.fillRoundedRect(3, 15, 24, 12, 6);
+  else g.fillRoundedRect(3, 14, 22, 11, 5);
+  const legTop = breed.id === 'bulldog' ? 25 : 23;
+  for (const x of [5, 10, 17, 22]) g.fillRect(x, legTop, 4, 34 - legTop);
+
+  switch (breed.id) {
+    case 'terrier':
+      // Cabeza cuadrada, orejas en punta, manchas cafés
+      g.fillRoundedRect(19, 6, 13, 12, 3);
+      g.fillStyle(detail);
+      g.fillTriangle(20, 7, 23, 0, 25, 7);
+      g.fillTriangle(25, 7, 28, 0, 30, 7);
+      g.fillCircle(10, 18, 3);
+      g.fillCircle(18, 16, 2);
+      g.fillCircle(27, 10, 3);
+      break;
+    case 'bulldog':
+      // Cabeza ancha, cachetes caídos, orejas chiquitas
+      g.fillRoundedRect(18, 7, 15, 14, 5);
+      g.fillStyle(detail);
+      g.fillEllipse(28, 18, 10, 6);
+      g.fillTriangle(19, 9, 20, 4, 24, 8);
+      break;
+    case 'hound':
+    default:
+      // Hocico largo y orejas largas caídas
+      g.fillRoundedRect(20, 6, 11, 11, 4);
+      g.fillRect(28, 10, 6, 5);
+      g.fillStyle(detail);
+      g.fillRoundedRect(19, 7, 6, 14, 3);
+      break;
+  }
+
+  // Ojo y nariz
+  g.fillStyle(0x000000);
+  g.fillCircle(28, 10, 1.5);
+  g.fillRect(32, 11, 2, 2);
+}
+
+// ---------- Bola de lodo (34x34): café oscuro con borde claro ----------
+function drawMudball(g: Phaser.GameObjects.Graphics) {
+  g.fillStyle(C.mudballLight);
+  g.fillCircle(17, 17, 17);
+  g.fillStyle(C.mudballDark);
+  g.fillCircle(17, 17, 14);
+  // Grumos de lodo para que se note cuando rueda
+  g.fillStyle(C.mudballLight);
+  g.fillCircle(11, 12, 2.5);
+  g.fillCircle(23, 21, 2);
+  g.fillCircle(14, 25, 1.5);
+}
+
+// ---------- Disparo (bolita café, 14x14) ----------
+function drawMudShot(g: Phaser.GameObjects.Graphics) {
+  g.fillStyle(C.mudShot);
+  g.fillCircle(7, 7, 7);
+  g.fillStyle(C.mudballLight);
+  g.fillCircle(5, 5, 2);
+}
+
+// ---------- Plataforma (azulejo de 24x24 que se repite) ----------
+// Madera arriba (donde se pisa) y una viga de metal abajo.
+function drawPlatformTile(g: Phaser.GameObjects.Graphics) {
+  g.fillStyle(C.wood);
+  g.fillRect(0, 0, 24, 16);
+  g.fillStyle(C.woodDark);
+  g.fillRect(0, 7, 24, 1);   // separación entre tablas
+  g.fillRect(11, 0, 1, 7);   // junta de la tabla de arriba
+  g.fillRect(19, 8, 1, 8);   // junta de la tabla de abajo
+  g.fillStyle(C.metal);
+  g.fillRect(0, 16, 24, 8);
+  g.fillStyle(C.metalLight);
+  g.fillRect(0, 16, 24, 1);
+  g.fillCircle(5, 20, 1.2);  // remaches
+  g.fillCircle(17, 20, 1.2);
+}
+
+// ---------- Ícono de vida: cara de mono (16x16) ----------
+function drawLifeIcon(g: Phaser.GameObjects.Graphics) {
+  g.fillStyle(C.monkey);
+  g.fillCircle(2.5, 9, 2.5);
+  g.fillCircle(13.5, 9, 2.5);
+  g.fillCircle(8, 8, 7);
+  g.fillStyle(C.monkeyFace);
+  g.fillEllipse(8, 10, 9, 7);
+  g.fillStyle(C.monkeyBand);
+  g.fillRect(2, 3, 12, 2);
+  g.fillStyle(0x000000);
+  g.fillRect(5, 8, 2, 2);
+  g.fillRect(9, 8, 2, 2);
+}

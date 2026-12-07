@@ -1,5 +1,7 @@
 import Phaser from 'phaser';
 import { FONT, REG } from '../constants';
+import { THEME } from '../theme';
+import { addBackdrop } from '../ui/backdrop';
 import { getHighScore, saveHighScore } from '../utils/highScore';
 
 export class GameOverScene extends Phaser.Scene {
@@ -9,40 +11,51 @@ export class GameOverScene extends Phaser.Scene {
 
   create() {
     const { width, height } = this.scale;
+    const c = THEME.colors;
+    const t = THEME.texts;
     const score = (this.registry.get(REG.SCORE) as number) ?? 0;
     const isRecord = saveHighScore(score);
+    addBackdrop(this, 0.7);
 
     this.add
-      .text(width / 2, height * 0.3, 'GAME OVER', {
+      .text(width / 2, height * 0.26, t.gameOver, {
         fontFamily: FONT,
-        fontSize: '64px',
-        color: '#ff004d',
+        fontSize: '72px',
+        color: c.danger,
         stroke: '#000000',
-        strokeThickness: 6
+        strokeThickness: 8
       })
       .setOrigin(0.5);
 
     this.add
-      .text(width / 2, height * 0.48, `PUNTAJE: ${score}`, {
-        fontFamily: FONT,
-        fontSize: '28px',
-        color: '#ffffff'
-      })
-      .setOrigin(0.5);
-
-    this.add
-      .text(width / 2, height * 0.56, isRecord ? '¡NUEVO RÉCORD!' : `RÉCORD: ${getHighScore()}`, {
+      .text(width / 2, height * 0.37, t.gameOverSub, {
         fontFamily: FONT,
         fontSize: '22px',
-        color: isRecord ? '#ffec27' : '#ff77a8'
+        color: c.soft
+      })
+      .setOrigin(0.5);
+
+    this.add
+      .text(width / 2, height * 0.5, `${t.score}: ${score}`, {
+        fontFamily: FONT,
+        fontSize: '30px',
+        color: c.text
+      })
+      .setOrigin(0.5);
+
+    this.add
+      .text(width / 2, height * 0.58, isRecord ? t.newRecord : `${t.record}: ${getHighScore()}`, {
+        fontFamily: FONT,
+        fontSize: '24px',
+        color: isRecord ? c.accent : c.soft
       })
       .setOrigin(0.5);
 
     const press = this.add
-      .text(width / 2, height * 0.75, 'ENTER para volver al menú', {
+      .text(width / 2, height * 0.76, t.backToMenu, {
         fontFamily: FONT,
-        fontSize: '22px',
-        color: '#ffccaa'
+        fontSize: '24px',
+        color: c.accent
       })
       .setOrigin(0.5);
     this.tweens.add({ targets: press, alpha: 0.2, duration: 500, yoyo: true, repeat: -1 });

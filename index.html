@@ -2,9 +2,11 @@
 <html lang="es">
   <head>
     <meta charset="UTF-8" />
-    <title>Práctica Phaser</title>
+    <title>Mono Lodoso — práctica Phaser</title>
     <style>
-      body { margin: 0; background: #111; display: flex; justify-content: center; align-items: center; height: 100vh; }
+      /* Scale.FIT mide el tamaño del contenedor: #game debe ocupar toda la ventana */
+      html, body { margin: 0; height: 100%; background: #111; overflow: hidden; }
+      #game { width: 100vw; height: 100vh; }
     </style>
   </head>
   <body>

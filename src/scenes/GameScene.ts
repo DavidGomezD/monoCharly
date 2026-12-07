@@ -6,6 +6,8 @@ import { getLevel, LevelInfo } from '../levels';
 import { LevelBuilder } from '../systems/LevelBuilder';
 import { pickSafeSpawn } from '../systems/safeSpawn';
 import { Hud } from '../ui/Hud';
+import { THEME } from '../theme';
+import { getHighScore } from '../utils/highScore';
 
 // Una "escena" es una pantalla del juego (menú, nivel, game over...).
 // Ciclo de vida:
@@ -15,7 +17,7 @@ import { Hud } from '../ui/Hud';
 // GameScene es ahora un ORQUESTADOR, como un controller de Nest: no sabe CÓMO
 // se arma un nivel (LevelBuilder), ni cómo se pinta el HUD (Hud), ni cómo se
 // mueven jugador y enemigos (Player, Enemy). Solo los crea y conecta sus reglas.
-// Las texturas se crean una sola vez en BootScene.
+// Las texturas se crean una sola vez en BootScene; los colores y textos vienen de theme.ts.
 export class GameScene extends Phaser.Scene {
   // Distancia (px) a la que el jugador puede patear una bola que tiene enfrente
   static readonly KICK_REACH = 10;
@@ -27,6 +29,7 @@ export class GameScene extends Phaser.Scene {
   private level!: LevelInfo;
   private levelDone = false;
   private gameOver = false;
+  private highScore = 0; // récord guardado, leído una vez por nivel
 
   constructor() {
     super('GameScene');
@@ -42,6 +45,11 @@ export class GameScene extends Phaser.Scene {
       this.registry.set(REG.LIVES, START_LIVES);
       this.registry.set(REG.LEVEL, 1);
     }
+
+    this.highScore = getHighScore();
+
+    // --- Fondo (callejón). Primero = queda atrás de todo ---
+    this.add.image(0, 0, 'background').setOrigin(0, 0);
 
     // --- Nivel (datos -> objetos) ---
     this.level = getLevel(this.registry.get(REG.LEVEL) as number);
@@ -85,7 +93,7 @@ export class GameScene extends Phaser.Scene {
   // Sacarlas a otro archivo obligaría a pasarle todo eso por parámetro,
   // como hacer "prop drilling" en React. Aquí se leen como una lista de reglas.
   private setupCollisions() {
-    // 1. Disparo toca enemigo -> la bola desaparece y el enemigo se cubre de nieve.
+    // 1. Disparo toca enemigo -> el disparo desaparece y el perro se cubre de lodo.
     //    El 4º parámetro (processCallback) filtra: si devuelve false, se ignora.
     //    Las bolas que ya ruedan no absorben disparos.
     this.physics.add.overlap(
@@ -94,7 +102,7 @@ export class GameScene extends Phaser.Scene {
       (shotObj, enemyObj) => {
         (shotObj as Phaser.Physics.Arcade.Sprite).disableBody(true, true);
         (enemyObj as Enemy).hit(this.time.now);
-        this.addScore(POINTS.SNOW_HIT);
+        this.addScore(POINTS.MUD_HIT);
       },
       (_shotObj, enemyObj) => {
         const state = (enemyObj as Enemy).state;
@@ -102,7 +110,7 @@ export class GameScene extends Phaser.Scene {
       }
     );
 
-    // 2. Bola congelada = SÓLIDA (collider solo para estado 'frozen'):
+    // 2. Bola de lodo = SÓLIDA (collider solo para estado 'frozen'):
     //    el jugador puede pararse encima, y si camina contra ella, la empuja.
     this.physics.add.collider(
       this.player,
@@ -117,8 +125,8 @@ export class GameScene extends Phaser.Scene {
       (_playerObj, enemyObj) => (enemyObj as Enemy).state === 'frozen'
     );
 
-    // 3. Jugador toca enemigo que camina SIN nieve -> pierde una vida.
-    //    Con algo de nieve es inofensivo; la bola congelada se maneja arriba.
+    // 3. Jugador toca un perro que camina SIN lodo -> pierde una vida.
+    //    Con algo de lodo es inofensivo; la bola de lodo se maneja arriba.
     this.physics.add.overlap(this.player, this.enemies, (_playerObj, enemyObj) => {
       const time = this.time.now;
       if (!(enemyObj as Enemy).isHarmful) return;
@@ -136,7 +144,7 @@ export class GameScene extends Phaser.Scene {
     });
   }
 
-  // Patada: el jugador presionó Z. Si tiene una bola congelada pegada enfrente
+  // Patada: el jugador presionó Z. Si tiene una bola de lodo pegada enfrente
   // (a la misma altura, del lado al que mira), sale rodando y NO se dispara.
   private tryKick(facing: 1 | -1): boolean {
     const p = this.player.body;
@@ -157,12 +165,13 @@ export class GameScene extends Phaser.Scene {
   // =============== PUNTOS / VIDAS ===============
 
   private refreshHud() {
-    this.hud.update(
-      this.registry.get(REG.SCORE) as number,
-      this.registry.get(REG.LIVES) as number,
-      this.registry.get(REG.LEVEL) as number,
-      this.level.lap
-    );
+    this.hud.update({
+      score: this.registry.get(REG.SCORE) as number,
+      highScore: this.highScore,
+      lives: this.registry.get(REG.LIVES) as number,
+      level: this.registry.get(REG.LEVEL) as number,
+      lap: this.level.lap
+    });
   }
 
   private addScore(points: number) {
@@ -175,7 +184,7 @@ export class GameScene extends Phaser.Scene {
     this.refreshHud();
 
     if ((this.registry.get(REG.LIVES) as number) > 0) {
-      // Reaparecer lejos de enemigos que caminan (aunque traigan nieve, se derrite pronto)
+      // Reaparecer lejos de perros que caminan (aunque traigan lodo, se les seca pronto)
       const threats = this.enemies
         .getChildren()
         .map((obj) => obj as Enemy)
@@ -185,7 +194,7 @@ export class GameScene extends Phaser.Scene {
       return;
     }
 
-    // Sin vidas: congelar todo y pasar a Game Over
+    // Sin vidas: detener todo y pasar a Game Over
     this.gameOver = true;
     this.physics.pause();
     this.player.setTint(0x5f574f);
@@ -206,20 +215,24 @@ export class GameScene extends Phaser.Scene {
 
     const { width, height } = this.scale;
     this.add
-      .text(width / 2, height / 2, '¡NIVEL COMPLETADO!', {
+      .text(width / 2, height / 2, THEME.texts.levelComplete, {
         fontFamily: FONT,
-        fontSize: '40px',
-        color: '#ffec27'
+        fontSize: '44px',
+        color: THEME.colors.accent,
+        stroke: '#000000',
+        strokeThickness: 6
       })
       .setOrigin(0.5);
 
     // Se acabaron los niveles: aviso de que empieza otra vuelta
     if (nextLap > this.level.lap) {
       this.add
-        .text(width / 2, height / 2 + 48, `VUELTA ${nextLap}: ¡enemigos más rápidos!`, {
+        .text(width / 2, height / 2 + 52, THEME.texts.newLap(nextLap), {
           fontFamily: FONT,
-          fontSize: '22px',
-          color: '#ff77a8'
+          fontSize: '24px',
+          color: THEME.colors.danger,
+          stroke: '#000000',
+          strokeThickness: 4
         })
         .setOrigin(0.5);
     }
