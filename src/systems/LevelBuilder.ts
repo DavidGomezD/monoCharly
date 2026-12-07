@@ -82,8 +82,12 @@ export class LevelBuilder {
     });
   }
 
-  // Celda -> px. El personaje aparece una celda arriba de su plataforma y cae.
+  // Celda -> px de los PIES: el borde superior de la plataforma de esa fila.
+  // Antes devolvía el CENTRO del personaje (una celda arriba), lo que solo
+  // funcionaba con dibujos de ~42 px de alto: con el sprite real del mono
+  // (64 px) sus pies quedaban dentro del piso y caía a través de todo.
+  // Ahora cada personaje calcula su centro según su tamaño (placeOnFeet).
   static toPixels(cell: Point): Point {
-    return { x: cell.x * TILE, y: cell.y * TILE - TILE };
+    return { x: cell.x * TILE, y: cell.y * TILE };
   }
 }

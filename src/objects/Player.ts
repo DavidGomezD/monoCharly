@@ -1,7 +1,7 @@
 import Phaser from 'phaser';
 import { animKey } from '../assets';
 import { BODY } from '../constants';
-import { fitBody, playIfExists } from './spriteUtils';
+import { fitBody, placeOnFeet, playIfExists } from './spriteUtils';
 
 // El jugador: un mono que lanza bolas de lodo.
 // Extiende Arcade.Sprite: ES un sprite con físicas, y además sabe moverse,
@@ -67,6 +67,8 @@ export class Player extends Phaser.Physics.Arcade.Sprite {
     this.setCollideWorldBounds(true);
     // La caja de colisión es fija aunque el dibujo cambie de tamaño
     fitBody(this, BODY.PLAYER.width, BODY.PLAYER.height);
+    // (x, y) son los PIES: así no importa si el dibujo mide 42 o 64 px de alto
+    placeOnFeet(this, x, y);
 
     // Controles
     const keyboard = scene.input.keyboard!;
@@ -178,14 +180,13 @@ export class Player extends Phaser.Physics.Arcade.Sprite {
   // ---------- Daño ----------
 
   // Lo llama la escena cuando un enemigo lo toca.
-  // (x, y) = dónde reaparecer: lo elige la escena, que sabe dónde hay enemigos.
-  hurt(time: number, x: number, y: number) {
+  // (x, footY) = dónde reaparecer (los pies): lo elige la escena, que sabe dónde hay enemigos.
+  hurt(time: number, x: number, footY: number) {
     if (this.isInvulnerable(time)) return;
 
     this.invulnerableUntil = time + Player.INVULNERABLE_TIME;
     this.lastHurtAt = time;
-    this.setPosition(x, y);
-    this.setVelocity(0, 0);
+    placeOnFeet(this, x, footY); // también pone la velocidad en 0
 
     // Parpadeo mientras es invulnerable (un "tween" anima una propiedad en el tiempo)
     this.scene.tweens.add({

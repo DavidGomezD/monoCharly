@@ -2,7 +2,7 @@ import Phaser from 'phaser';
 import { animKey } from '../assets';
 import { BODY } from '../constants';
 import { DogBreed, THEME } from '../theme';
-import { fitBody, playIfExists } from './spriteUtils';
+import { fitBody, placeOnFeet, playIfExists } from './spriteUtils';
 
 // El enemigo: un perro callejero de raza al azar.
 // Estados (una "máquina de estados"):
@@ -63,6 +63,7 @@ export class Enemy extends Phaser.Physics.Arcade.Sprite {
     scene.add.existing(this);
     scene.physics.add.existing(this);
     fitBody(this, BODY.ENEMY.width, BODY.ENEMY.height);
+    placeOnFeet(this, x, y); // (x, y) son los PIES, igual que el jugador
     this.speedMultiplier = speedMultiplier;
 
     this.direction = Phaser.Math.Between(0, 1) === 0 ? -1 : 1;
