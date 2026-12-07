@@ -194,7 +194,52 @@ Es lo mismo que un reducer de React o un flujo de estados de un pedido en Nest.
 
 ---
 
+## Lección 6 — Menú, vidas, puntaje y Game Over ✅  (rama `feature/vidas-menu`)
+
+**Flujo del juego**
+```
+MenuScene --ENTER--> GameScene --sin vidas--> GameOverScene --ENTER--> MenuScene
+                       |   ^
+                       +---+  nivel completado: NIVEL +1, se conservan vidas y puntos
+```
+
+**Archivos nuevos**
+- `src/scenes/MenuScene.ts` → título, controles, récord y "Presiona ENTER".
+- `src/scenes/GameOverScene.ts` → puntaje final y aviso de nuevo récord.
+- `src/constants.ts` → vidas iniciales, puntos y claves compartidas.
+- `src/utils/highScore.ts` → guarda el récord en `localStorage`.
+
+**Puntos:** disparo que pega +10 · enemigo arrollado por bola +500 · bola que se rompe +100.
+**Vidas:** 3. Un enemigo sin nieve te quita una. Con 0 vidas: todo se congela y Game Over.
+
+**Conceptos**
+| Concepto | Para qué | Equivalente web |
+|---|---|---|
+| `this.registry` | Datos globales entre escenas (puntos, vidas, nivel) | Context / store global |
+| `registry.inc(key, n)` | Sumar a un valor guardado | `setState(prev => prev + n)` |
+| `scene.start('X')` | Cambiar de escena | Navegar a otra ruta |
+| `enemy.emit / enemy.on` | El enemigo avisa "me derrotaron" sin saber de puntajes | Eventos / callbacks de props |
+| `physics.pause()` | Congelar el mundo | — |
+| `keyboard.once('keydown-ENTER')` | Escuchar una tecla una sola vez | `addEventListener(..., { once: true })` |
+| HUD | Textos fijos en pantalla | Un header fijo |
+
+**Ejercicios**
+1. Cambia `START_LIVES` y los valores de `POINTS` en `constants.ts`.
+2. Reto: una vida extra cada 5,000 puntos.
+3. Reto: pausa con `P` (pista: `this.physics.pause()` / `resume()` y un texto "PAUSA").
+4. Reto: que cada nivel tenga un enemigo más que el anterior (usa `REG.LEVEL`).
+
+**Git**
+```bash
+git add .
+git commit -m "Lección 6: menú, vidas, puntaje, récord y Game Over"
+git switch main
+git merge feature/vidas-menu   # trae también lo de feature/enemigos
+```
+
+---
+
 ## Próximas lecciones
-- Vidas, puntaje y pantalla de Game Over.
+- Varios niveles definidos como datos.
 - Sprites y animaciones.
 - Sonidos.

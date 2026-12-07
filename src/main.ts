@@ -1,5 +1,7 @@
 import Phaser from 'phaser';
+import { MenuScene } from './scenes/MenuScene';
 import { GameScene } from './scenes/GameScene';
+import { GameOverScene } from './scenes/GameOverScene';
 
 // Configuración general del juego.
 // Piensa en esto como el "App.tsx" de React: aquí se monta todo.
@@ -17,7 +19,7 @@ const config: Phaser.Types.Core.GameConfig = {
       debug: false            // ponlo en true para ver las cajas de colisión
     }
   },
-  scene: [GameScene]          // lista de escenas; la primera arranca sola
+  scene: [MenuScene, GameScene, GameOverScene] // la primera arranca sola
 };
 
 new Phaser.Game(config);

@@ -1,6 +1,7 @@
 import Phaser from 'phaser';
 import { Player } from '../objects/Player';
 import { Enemy } from '../objects/Enemy';
+import { FONT, POINTS, REG, START_LIVES } from '../constants';
 
 // Una "escena" es una pantalla del juego (menú, nivel, game over...).
 // Ciclo de vida:
@@ -15,6 +16,11 @@ export class GameScene extends Phaser.Scene {
   private platforms!: Phaser.Physics.Arcade.StaticGroup;
   private enemies!: Phaser.Physics.Arcade.Group;
   private levelDone = false;
+  private gameOver = false;
+
+  // HUD (Heads-Up Display): textos fijos en pantalla
+  private scoreText!: Phaser.GameObjects.Text;
+  private livesText!: Phaser.GameObjects.Text;
 
   constructor() {
     super('GameScene');
@@ -34,6 +40,14 @@ export class GameScene extends Phaser.Scene {
   create() {
     const { width, height } = this.scale;
     this.levelDone = false; // importante: create() vuelve a correr al reiniciar la escena
+    this.gameOver = false;
+
+    // Si se arrancó esta escena directo (sin menú), poner valores iniciales
+    if (this.registry.get(REG.LIVES) === undefined) {
+      this.registry.set(REG.SCORE, 0);
+      this.registry.set(REG.LIVES, START_LIVES);
+      this.registry.set(REG.LEVEL, 1);
+    }
 
     // --- Plataformas (estáticas: no se mueven ni les afecta la gravedad) ---
     this.platforms = this.physics.add.staticGroup();
@@ -59,9 +73,9 @@ export class GameScene extends Phaser.Scene {
       runChildUpdate: true,
       collideWorldBounds: true
     });
-    this.enemies.add(new Enemy(this, 120, height - 450));
-    this.enemies.add(new Enemy(this, width - 120, height - 450));
-    this.enemies.add(new Enemy(this, width / 2, height - 200));
+    this.spawnEnemy(120, height - 450);
+    this.spawnEnemy(width - 120, height - 450);
+    this.spawnEnemy(width / 2, height - 200);
 
     // --- Choques ---
     // collider = chocan y se separan.  overlap = solo avisa que se tocan.
@@ -77,6 +91,7 @@ export class GameScene extends Phaser.Scene {
       (shotObj, enemyObj) => {
         (shotObj as Phaser.Physics.Arcade.Sprite).disableBody(true, true);
         (enemyObj as Enemy).hit(this.time.now);
+        this.addScore(POINTS.SNOW_HIT);
       },
       (_shotObj, enemyObj) => {
         const state = (enemyObj as Enemy).state;
@@ -97,9 +112,9 @@ export class GameScene extends Phaser.Scene {
         return;
       }
       if (enemy.isHarmful) {
-        if (this.player.isInvulnerable(time)) return;
+        if (this.gameOver || this.player.isInvulnerable(time)) return;
         this.cameras.main.shake(150, 0.01);
-        this.player.hurt(time);
+        this.loseLife(time);
       }
     });
 
@@ -107,18 +122,72 @@ export class GameScene extends Phaser.Scene {
     this.physics.add.overlap(this.enemies, this.enemies, (aObj, bObj) => {
       const a = aObj as Enemy;
       const b = bObj as Enemy;
-      if (a.state === 'rolling' && b.state !== 'rolling') b.defeat();
-      else if (b.state === 'rolling' && a.state !== 'rolling') a.defeat();
+      if (a.state === 'rolling' && b.state !== 'rolling') b.defeat(true);
+      else if (b.state === 'rolling' && a.state !== 'rolling') a.defeat(true);
     });
 
-    this.add.text(12, 10, 'Flechas: mover  |  Arriba: saltar  |  Z: disparar', {
-      fontFamily: 'monospace',
-      fontSize: '16px',
-      color: '#ffccaa'
+    this.createHud();
+  }
+
+  // =============== HUD ===============
+
+  private createHud() {
+    const style = { fontFamily: FONT, fontSize: '20px', color: '#ffffff' };
+    this.scoreText = this.add.text(12, 8, '', style);
+    this.livesText = this.add.text(this.scale.width - 12, 8, '', style).setOrigin(1, 0);
+    this.add
+      .text(this.scale.width / 2, 8, `NIVEL ${this.registry.get(REG.LEVEL)}`, {
+        ...style,
+        color: '#ffec27'
+      })
+      .setOrigin(0.5, 0);
+    this.updateHud();
+  }
+
+  private updateHud() {
+    const score = this.registry.get(REG.SCORE) as number;
+    const lives = this.registry.get(REG.LIVES) as number;
+    this.scoreText.setText(`PUNTOS ${String(score).padStart(6, '0')}`);
+    this.livesText.setText(`VIDAS ${'♥'.repeat(Math.max(lives, 0))}`);
+  }
+
+  private addScore(points: number) {
+    this.registry.inc(REG.SCORE, points); // inc = sumar a un valor del registry
+    this.updateHud();
+  }
+
+  // =============== VIDAS / GAME OVER ===============
+
+  private loseLife(time: number) {
+    this.registry.inc(REG.LIVES, -1);
+    this.updateHud();
+
+    if ((this.registry.get(REG.LIVES) as number) > 0) {
+      this.player.hurt(time); // reaparece con invulnerabilidad
+      return;
+    }
+
+    // Sin vidas: congelar todo y pasar a Game Over
+    this.gameOver = true;
+    this.physics.pause();
+    this.player.setTint(0x5f574f);
+    this.time.delayedCall(1500, () => this.scene.start('GameOverScene'));
+  }
+
+  // =============== ENEMIGOS ===============
+
+  private spawnEnemy(x: number, y: number) {
+    const enemy = new Enemy(this, x, y);
+    this.enemies.add(enemy);
+
+    // Escuchamos el evento que emite el enemigo al ser derrotado
+    enemy.on('defeated', (byBall: boolean) => {
+      this.addScore(byBall ? POINTS.BALL_KILL : POINTS.BALL_BREAK);
     });
   }
 
   update(time: number) {
+    if (this.gameOver) return;
     this.player.update(time);
     this.checkLevelComplete();
   }
@@ -139,7 +208,11 @@ export class GameScene extends Phaser.Scene {
       })
       .setOrigin(0.5);
 
-    this.time.delayedCall(2500, () => this.scene.restart());
+    // Siguiente nivel (por ahora es el mismo mapa; vidas y puntos se conservan)
+    this.time.delayedCall(2500, () => {
+      this.registry.inc(REG.LEVEL, 1);
+      this.scene.restart();
+    });
   }
 
   // ---------- Utilidades ----------

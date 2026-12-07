@@ -165,10 +165,15 @@ export class Enemy extends Phaser.Physics.Arcade.Sprite {
     this.setAngle(0);
   }
 
-  // Lo arrolló una bola o la bola terminó de rodar
-  defeat() {
+  // byBall = true  -> lo arrolló otra bola
+  // byBall = false -> ERA la bola y terminó de rodar
+  defeat(byBall = false) {
     if (this.state === 'dead') return;
     this.state = 'dead';
+
+    // Todo GameObject es un EventEmitter: avisamos a quien escuche (la escena)
+    // sin que el enemigo tenga que saber nada de puntajes.
+    this.emit('defeated', byBall);
     this.disableBody(false, false); // sin física, pero aún visible para la animación
 
     this.scene.tweens.add({
