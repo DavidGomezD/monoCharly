@@ -1,0 +1,14 @@
+# Dependencias (se regeneran con npm install)
+node_modules
+
+# Build de producción (se regenera con npm run build)
+dist
+
+# Logs y basura del sistema
+*.log
+.DS_Store
+Thumbs.db
+
+# Configuración local del editor
+.vscode/*
+!.vscode/extensions.json

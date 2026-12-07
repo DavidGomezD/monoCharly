@@ -1,0 +1,12 @@
+# Normaliza finales de línea: en el repo siempre LF,
+# así no hay diffs "fantasma" entre Windows y otros sistemas.
+* text=auto eol=lf
+
+# Binarios: no tocar
+*.png binary
+*.jpg binary
+*.gif binary
+*.wav binary
+*.mp3 binary
+*.ogg binary
+*.ttf binary

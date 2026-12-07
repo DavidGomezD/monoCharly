@@ -1,0 +1,126 @@
+import Phaser from 'phaser';
+
+// El jugador como clase propia.
+// Extiende Arcade.Sprite: ES un sprite con físicas, y además sabe moverse,
+// saltar y disparar. La escena solo lo crea y le dice "actualízate" cada frame.
+// (Es como sacar un componente grande de React a su propio archivo.)
+export class Player extends Phaser.Physics.Arcade.Sprite {
+  // Le decimos a TypeScript que nuestro body siempre es dinámico (no estático)
+  declare body: Phaser.Physics.Arcade.Body;
+
+  // Números del "game feel": juega con ellos y ve cómo cambia la sensación.
+  static readonly SPEED = 220;
+  static readonly JUMP_FORCE = 560;
+  static readonly SHOT_SPEED = 520;    // velocidad horizontal del disparo
+  static readonly SHOT_LIFE = 450;     // ms que dura en pantalla (alcance corto)
+  static readonly SHOT_COOLDOWN = 180; // ms mínimos entre disparos
+  static readonly MAX_SHOTS = 4;       // máximo de disparos en pantalla
+
+  // Público: la escena lo necesitará para los choques con enemigos (lección 3)
+  readonly shots: Phaser.Physics.Arcade.Group;
+
+  private cursors: Phaser.Types.Input.Keyboard.CursorKeys;
+  private shootKey: Phaser.Input.Keyboard.Key;
+  private facing: 1 | -1 = 1;  // 1 = derecha, -1 = izquierda
+  private nextShotAt = 0;      // momento (ms) en que se puede volver a disparar
+
+  constructor(scene: Phaser.Scene, x: number, y: number) {
+    super(scene, x, y, 'player');
+
+    // Un sprite creado con "new" no aparece solo: hay que agregarlo
+    // a la escena (para dibujarlo) y al mundo de físicas (para que tenga body).
+    scene.add.existing(this);
+    scene.physics.add.existing(this);
+
+    this.setCollideWorldBounds(true);
+
+    // Controles
+    const keyboard = scene.input.keyboard!;
+    this.cursors = keyboard.createCursorKeys();
+    this.shootKey = keyboard.addKey(Phaser.Input.Keyboard.KeyCodes.Z);
+
+    // Pool de disparos: se reciclan en vez de crearse y destruirse.
+    this.shots = scene.physics.add.group({
+      defaultKey: 'snow',
+      maxSize: Player.MAX_SHOTS
+    });
+  }
+
+  // La escena llama esto en su update(), ~60 veces por segundo.
+  update(time: number) {
+    this.handleMovement();
+    this.handleJump();
+    this.handleShooting(time);
+    this.cleanupShots(time);
+  }
+
+  // ---------- Comportamientos ----------
+
+  private handleMovement() {
+    if (this.cursors.left.isDown) {
+      this.setVelocityX(-Player.SPEED);
+      this.setFlipX(true);
+      this.facing = -1;
+    } else if (this.cursors.right.isDown) {
+      this.setVelocityX(Player.SPEED);
+      this.setFlipX(false);
+      this.facing = 1;
+    } else {
+      this.setVelocityX(0);
+    }
+  }
+
+  private handleJump() {
+    // Solo salta si está en el piso. JustDown evita saltos en bucle.
+    if (Phaser.Input.Keyboard.JustDown(this.cursors.up) && this.isOnGround()) {
+      this.setVelocityY(-Player.JUMP_FORCE);
+    }
+  }
+
+  private handleShooting(time: number) {
+    // isDown + cooldown = disparo continuo dejando la tecla presionada.
+    if (this.shootKey.isDown && time >= this.nextShotAt) {
+      this.shoot(time);
+    }
+  }
+
+  private shoot(time: number) {
+    const x = this.x + this.facing * 24;
+    const y = this.y - 6;
+
+    // get() da un disparo libre del pool; null si ya hay MAX_SHOTS en pantalla.
+    const shot = this.shots.get(x, y) as Phaser.Physics.Arcade.Sprite | null;
+    if (!shot) return;
+
+    // Reactivar el objeto reciclado en la nueva posición
+    shot.enableBody(true, x, y, true, true);
+    const body = shot.body as Phaser.Physics.Arcade.Body;
+    body.setAllowGravity(true);
+    body.setGravityY(-1000); // 1200 del mundo - 1000 = cae poquito: arco suave
+
+    shot.setVelocity(this.facing * Player.SHOT_SPEED, -80);
+    shot.setData('born', time);
+
+    this.nextShotAt = time + Player.SHOT_COOLDOWN;
+  }
+
+  // Devuelve al pool los disparos viejos o fuera de pantalla.
+  private cleanupShots(time: number) {
+    const screenWidth = this.scene.scale.width;
+    for (const obj of this.shots.getChildren()) {
+      const shot = obj as Phaser.Physics.Arcade.Sprite;
+      if (!shot.active) continue;
+      const born = shot.getData('born') as number;
+      const outOfScreen = shot.x < -20 || shot.x > screenWidth + 20;
+      if (time - born > Player.SHOT_LIFE || outOfScreen) {
+        shot.disableBody(true, true);
+      }
+    }
+  }
+
+  // ---------- Utilidades ----------
+
+  isOnGround() {
+    return this.body.blocked.down || this.body.touching.down;
+  }
+}
