@@ -111,7 +111,90 @@ src/
 
 ---
 
+## Lección 3 — Enemigos ✅  (rama `feature/enemigos`)
+
+**Archivos:** `src/objects/Enemy.ts` (nuevo), cambios en `Player.ts` y `GameScene.ts`.
+
+**Qué hace el enemigo** (`Enemy.update`):
+1. Camina; si choca con una pared (`body.blocked.left/right`) se voltea.
+2. En la orilla de una plataforma decide **una sola vez**: voltearse o dejarse caer.
+   La orilla se detecta con un "sensor": `physics.overlapRect()` revisa si hay
+   plataforma justo enfrente de sus pies.
+3. Cada 1.5–3 s puede saltar; con las plataformas atravesables, sube de piso.
+4. Si le pega una bola de nieve: destello azul y se queda quieto un instante (`hit()`).
+
+**Qué hace el jugador nuevo** (`Player.hurt`):
+- Al tocar un enemigo: vibra la cámara, regresa al punto de inicio y parpadea
+  1.5 s siendo invulnerable (un **tween** anima el `alpha`).
+
+**Conceptos**
+| Concepto | Para qué |
+|---|---|
+| `group({ runChildUpdate: true })` | El grupo llama `update()` de cada enemigo solo |
+| `collider` vs `overlap` | `collider` choca y separa; `overlap` solo avisa que se tocan |
+| `overlap(a, b, callback)` | Reaccionar a un contacto (bola→enemigo, enemigo→jugador) |
+| `physics.overlapRect` | "Sensor" para preguntar qué hay en una zona |
+| `tweens.add` | Animar propiedades (alpha, posición, escala) en el tiempo |
+| `cameras.main.shake` | Feedback visual barato y muy efectivo |
+
+**Ejercicios**
+1. Ajusta `Enemy.SPEED`, `JUMP_CHANCE` y `DROP_CHANCE` y observa cómo cambia la dificultad.
+2. Agrega un cuarto enemigo en otra plataforma.
+3. Activa `debug: true` y observa a los enemigos decidir en las orillas.
+4. Reto: haz que los enemigos se volteen al chocar entre ellos.
+   Pista: `this.physics.add.collider(this.enemies, this.enemies, ...)`.
+5. Reto: un contador de vidas en pantalla que baje cada vez que te tocan.
+
+**Git:** cuando funcione, haz commit en la rama y luego intégrala a `main`:
+```bash
+git add .
+git commit -m "Lección 3: enemigos que patrullan, reciben disparos y dañan al jugador"
+git switch main
+git merge feature/enemigos
+```
+
+---
+
+## Lecciones 4 y 5 — Congelar, patear y arrasar ✅
+
+**Cómo se juega ahora**
+1. Cada disparo cubre al enemigo de nieve: se pone más blanco y más lento.
+   Con algo de nieve ya **no hace daño**.
+2. Al 4º disparo se vuelve una **bola de nieve**. Si sigues disparándole, sigue congelada.
+   Si la dejas ~5 s, tiembla y escapa.
+3. **Tócala** y sale rodando en dirección contraria a ti.
+4. La bola rueda, cae por las orillas, rebota en paredes y **elimina a los enemigos que toca**.
+   Tras 4 rebotes se rompe.
+5. Sin enemigos -> "¡NIVEL COMPLETADO!" y el nivel se reinicia.
+
+**Concepto principal: máquina de estados** (`Enemy.state`)
+```
+walk --(4 disparos)--> frozen --(lo tocas)--> rolling --(rebotes/cae)--> dead
+  ^                       |
+  +------(se escapa)------+
+```
+`update()` solo hace un `switch` y delega en `updateWalk / updateFrozen / updateRolling`.
+Cada estado tiene su propia lógica y es fácil agregar estados nuevos.
+Es lo mismo que un reducer de React o un flujo de estados de un pedido en Nest.
+
+**Otros conceptos**
+- **Tint**: la textura del enemigo es blanca y se "pinta" con `setTint()`.
+  `Color.Interpolate` mezcla rojo -> blanco según la nieve.
+- **processCallback** en `overlap` (4º parámetro): filtra qué contactos cuentan.
+- **Grupo contra sí mismo**: `overlap(this.enemies, this.enemies)` para bola vs enemigo.
+- **`scene.restart()`**: vuelve a correr `create()`; por eso `levelDone` se reinicia ahí
+  y las texturas se crean solo si no existen.
+
+**Ejercicios**
+1. Ajusta `MAX_SNOW`, `FROZEN_TIME`, `ROLL_SPEED` y `MAX_BOUNCES`.
+2. Reto: puntaje. +10 por disparo que pega, +500 por enemigo arrollado,
+   con el texto en pantalla.
+3. Reto: si la bola arrolla a 2 o más enemigos, dar un bonus (como el arcade).
+4. Reto: en vez de patear al tocar, que el jugador la **empuje** caminando y la patee con `Z`.
+
+---
+
 ## Próximas lecciones
-- **Lección 3:** enemigo que patrulla y cambia de dirección.
-- **Lección 4:** congelar al enemigo por etapas (máquina de estados).
-- **Lección 5:** empujar la bola de nieve y que arrase con otros enemigos.
+- Vidas, puntaje y pantalla de Game Over.
+- Sprites y animaciones.
+- Sonidos.

@@ -15,6 +15,7 @@ export class Player extends Phaser.Physics.Arcade.Sprite {
   static readonly SHOT_LIFE = 450;     // ms que dura en pantalla (alcance corto)
   static readonly SHOT_COOLDOWN = 180; // ms mínimos entre disparos
   static readonly MAX_SHOTS = 4;       // máximo de disparos en pantalla
+  static readonly INVULNERABLE_TIME = 1500; // ms de invulnerabilidad tras recibir daño
 
   // Público: la escena lo necesitará para los choques con enemigos (lección 3)
   readonly shots: Phaser.Physics.Arcade.Group;
@@ -23,9 +24,14 @@ export class Player extends Phaser.Physics.Arcade.Sprite {
   private shootKey: Phaser.Input.Keyboard.Key;
   private facing: 1 | -1 = 1;  // 1 = derecha, -1 = izquierda
   private nextShotAt = 0;      // momento (ms) en que se puede volver a disparar
+  private invulnerableUntil = 0;
+  private readonly spawnX: number;
+  private readonly spawnY: number;
 
   constructor(scene: Phaser.Scene, x: number, y: number) {
     super(scene, x, y, 'player');
+    this.spawnX = x;
+    this.spawnY = y;
 
     // Un sprite creado con "new" no aparece solo: hay que agregarlo
     // a la escena (para dibujarlo) y al mundo de físicas (para que tenga body).
@@ -116,6 +122,31 @@ export class Player extends Phaser.Physics.Arcade.Sprite {
         shot.disableBody(true, true);
       }
     }
+  }
+
+  // ---------- Daño ----------
+
+  // Lo llama la escena cuando un enemigo lo toca.
+  hurt(time: number) {
+    if (this.isInvulnerable(time)) return;
+
+    this.invulnerableUntil = time + Player.INVULNERABLE_TIME;
+    this.setPosition(this.spawnX, this.spawnY);
+    this.setVelocity(0, 0);
+
+    // Parpadeo mientras es invulnerable (un "tween" anima una propiedad en el tiempo)
+    this.scene.tweens.add({
+      targets: this,
+      alpha: 0.2,
+      duration: 100,
+      yoyo: true,
+      repeat: Math.floor(Player.INVULNERABLE_TIME / 200) - 1,
+      onComplete: () => this.setAlpha(1)
+    });
+  }
+
+  isInvulnerable(time: number) {
+    return time < this.invulnerableUntil;
   }
 
   // ---------- Utilidades ----------
