@@ -514,6 +514,13 @@ Por eso la escala se pone justo antes de dibujar (`POST_UPDATE`) y se quita ante
 
 Este es el beneficio de haber preparado el manifest en la lección 8: **cambiar arte = datos, no código**.
 
+**Versión 2 del arte del mono** (`docs/arte/monkey-hoja-v2.jpg`)
+- La imagen venía en recuadros con **líneas negras** (del mismo negro que el contorno del mono) y **sombras** bajo los pies.
+  Las líneas no se pueden separar por color, así que se recortó **por dentro de cada recuadro** y ahí se quitó fondo y sombra.
+- El generador dibujó roto el salto (solo una cabeza entre dos recuadros), así que el **cuadro 5 se tomó de la versión 1**.
+  Se nota otro estilo (cabeza más grande, banda más brillante): es el próximo a reemplazar.
+- Todo a la misma altura que antes (47 px caminando), así que el juego se siente igual.
+
 **🐛 Bug encontrado: "el mono no aparece"**
 El mono sí aparecía, pero caía a través de todo el nivel y salía por abajo de la pantalla en el primer instante.
 - Los niveles colocaban a cada personaje por su **centro**, una celda (24 px) arriba de la plataforma.
