@@ -50,7 +50,7 @@ export const THEME = {
   dogs: [
     { id: 'terrier', name: 'Terrier', body: 0xf2efe6, detail: 0x8b5a2b }, // blanco con manchas cafés
     { id: 'bulldog', name: 'Bulldog', body: 0xd9b382, detail: 0x9c7448 }, // beige
-    { id: 'hound', name: 'Sabueso', body: 0x9a9a9a, detail: 0x5f5f5f }    // gris
+    { id: 'chihuahua', name: 'Chihuahua', body: 0xd9a066, detail: 0xe8a0a0 } // canela, orejas rosas
   ] as DogBreed[],
 
   texts: {

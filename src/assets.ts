@@ -46,13 +46,21 @@ export interface ImageAsset {
 // Arma un rango de cuadros: range(2, 5) -> [2, 3, 4, 5]
 const range = (from: number, to: number) => Array.from({ length: to - from + 1 }, (_, i) => from + i);
 
-// Animaciones de perro: TODAS las razas usan la misma distribución de cuadros
+// Animaciones de perro: TODAS las razas usan la misma distribución de cuadros.
+// Hoja real (lección 11): 9 cuadros de 50x42 por raza, recortados de
+// docs/arte/perros-hoja-original.jpg (perros a la escala del mono; bolas de 38 px).
+//   0-2 caminar · 3 poco lodo · 4 mucho lodo · 5 atrapado en la bola · 6-8 bola rodando
+const DOG_FRAME = { frameWidth: 50, frameHeight: 42 };
 const dogAnims: AnimDef[] = [
-  { name: 'walk', frames: range(0, 3), frameRate: 8, repeat: -1 },
-  { name: 'mud1', frames: [4], frameRate: 1, repeat: 0 }, // poco lodo
-  { name: 'mud2', frames: [5], frameRate: 1, repeat: 0 },
-  { name: 'mud3', frames: [6], frameRate: 1, repeat: 0 }, // casi bola
-  { name: 'defeated', frames: [7], frameRate: 1, repeat: 0 }
+  { name: 'walk', frames: [0, 1, 2, 1], frameRate: 8, repeat: -1 }, // ida y vuelta: ciclo suave con 3 cuadros
+  // El enemigo tiene 3 etapas de lodo antes de ser bola (Enemy.MAX_MUD = 4);
+  // el arte trae 2, así que la 2 y la 3 comparten cuadro.
+  { name: 'mud1', frames: [3], frameRate: 1, repeat: 0 }, // poco lodo
+  { name: 'mud2', frames: [4], frameRate: 1, repeat: 0 },
+  { name: 'mud3', frames: [4], frameRate: 1, repeat: 0 }, // casi bola
+  { name: 'trapped', frames: [5], frameRate: 1, repeat: 0 }, // bola con la cara de SU raza
+  { name: 'roll', frames: range(6, 8), frameRate: 14, repeat: -1 },
+  { name: 'defeated', frames: [0], frameRate: 1, repeat: 0 } // no hay pose propia: sale volando caminando
 ];
 
 export const SPRITESHEETS: SpriteSheetAsset[] = [
@@ -77,10 +85,12 @@ export const SPRITESHEETS: SpriteSheetAsset[] = [
       { name: 'hurt', frames: [6], frameRate: 1, repeat: 0 }
     ]
   },
-  { key: 'dog-terrier', file: 'assets/sprites/dog-terrier.png', frameWidth: 48, frameHeight: 48, enabled: false, anims: dogAnims },
-  { key: 'dog-bulldog', file: 'assets/sprites/dog-bulldog.png', frameWidth: 48, frameHeight: 48, enabled: false, anims: dogAnims },
-  { key: 'dog-hound', file: 'assets/sprites/dog-hound.png', frameWidth: 48, frameHeight: 48, enabled: false, anims: dogAnims },
+  { key: 'dog-terrier', file: 'assets/sprites/dog-terrier.png', ...DOG_FRAME, enabled: true, anims: dogAnims },
+  { key: 'dog-chihuahua', file: 'assets/sprites/dog-chihuahua.png', ...DOG_FRAME, enabled: true, anims: dogAnims },
+  { key: 'dog-bulldog', file: 'assets/sprites/dog-bulldog.png', ...DOG_FRAME, enabled: true, anims: dogAnims },
   {
+    // Bola GENÉRICA: solo se usa si un perro no tiene arte real
+    // (con arte, cada raza usa su propia bola: cuadros 5-8 de su hoja).
     key: 'mudball',
     file: 'assets/sprites/mudball.png',
     frameWidth: 48,

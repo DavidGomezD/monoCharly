@@ -29,10 +29,10 @@ a una pieza a la vez sin romper nada.
 | Archivo | Clave | Cuadro | Animaciones (cuadros) |
 |---|---|---|---|
 | `monkey.png` ✅ | `monkey` | 72x64 | `idle` (0) · `walk` (0–3) · `jump` (5) · `throw` (7–9) · `hurt` (6) · cuadro 4 (agachado) libre |
-| `dog-terrier.png` | `dog-terrier` | 48x48 | `walk` (0–3) · `mud1` (4) · `mud2` (5) · `mud3` (6) · `defeated` (7) |
-| `dog-bulldog.png` | `dog-bulldog` | 48x48 | igual que el terrier |
-| `dog-hound.png` | `dog-hound` | 48x48 | igual que el terrier |
-| `mudball.png` | `mudball` | 48x48 | `roll` (0–3) |
+| `dog-terrier.png` ✅ | `dog-terrier` | 50x42 | `walk` (0–2) · `mud1` (3) · `mud2`/`mud3` (4) · `trapped` (5) · `roll` (6–8) |
+| `dog-chihuahua.png` ✅ | `dog-chihuahua` | 50x42 | igual que el terrier |
+| `dog-bulldog.png` ✅ | `dog-bulldog` | 50x42 | igual que el terrier |
+| `mudball.png` | `mudball` | 48x48 | `roll` (0–3) · bola genérica, solo para perros sin arte |
 | `mud-shot.png` | `mud` | 14x14 | — (imagen fija: el disparo) |
 | `life-icon.png` ✅ | `life-icon` | 16x16 | — (cara de mono para el HUD) |
 

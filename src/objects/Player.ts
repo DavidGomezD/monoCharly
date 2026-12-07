@@ -18,6 +18,10 @@ export class Player extends Phaser.Physics.Arcade.Sprite {
   static readonly SHOT_LIFE = 450;     // ms que dura en pantalla (alcance corto)
   static readonly SHOT_COOLDOWN = 180; // ms mínimos entre disparos
   static readonly MAX_SHOTS = 4;       // máximo de disparos en pantalla
+  // Altura de salida del disparo, medida desde los PIES (no desde el centro del dibujo).
+  // 18 px ≈ media altura de un perro (su caja mide 34): el lodo sube ~16 px en su arco
+  // y aun así sigue pasando a la altura de sus cuerpos.
+  static readonly SHOT_HEIGHT = 18;
   static readonly INVULNERABLE_TIME = 1500; // ms de invulnerabilidad tras recibir daño
 
   // Público: la escena lo necesitará para los choques con enemigos (lección 3)
@@ -143,8 +147,11 @@ export class Player extends Phaser.Physics.Arcade.Sprite {
   }
 
   private shoot(time: number) {
-    const x = this.x + this.facing * 24;
-    const y = this.y - 6;
+    // Se calcula desde la CAJA DE COLISIÓN, que no cambia aunque cambie el arte.
+    // (Antes era this.y - 6: el centro del DIBUJO. Con el sprite real de 64 px el centro
+    //  subió y el lodo pasaba por encima de los perros; solo pegaba a quemarropa.)
+    const x = this.body.center.x + this.facing * (this.body.halfWidth + 6);
+    const y = this.body.bottom - Player.SHOT_HEIGHT;
 
     // get() da un disparo libre del pool; null si ya hay MAX_SHOTS en pantalla.
     const shot = this.shots.get(x, y) as Phaser.Physics.Arcade.Sprite | null;

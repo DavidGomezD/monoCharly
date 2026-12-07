@@ -85,8 +85,8 @@ function drawDog(g: Phaser.GameObjects.Graphics, breed: DogBreed) {
   const { body, detail } = breed;
 
   // Cola
-  g.fillStyle(breed.id === 'hound' ? body : detail);
-  g.fillRect(1, breed.id === 'hound' ? 8 : 12, 3, breed.id === 'hound' ? 10 : 7);
+  g.fillStyle(breed.id === 'chihuahua' ? body : detail);
+  g.fillRect(1, breed.id === 'chihuahua' ? 8 : 12, 3, breed.id === 'chihuahua' ? 10 : 7);
 
   // Cuerpo y patas (el bulldog es más ancho y bajito)
   g.fillStyle(body);
@@ -113,13 +113,15 @@ function drawDog(g: Phaser.GameObjects.Graphics, breed: DogBreed) {
       g.fillEllipse(28, 18, 10, 6);
       g.fillTriangle(19, 9, 20, 4, 24, 8);
       break;
-    case 'hound':
+    case 'chihuahua':
     default:
-      // Hocico largo y orejas largas caídas
-      g.fillRoundedRect(20, 6, 11, 11, 4);
-      g.fillRect(28, 10, 6, 5);
+      // Cabeza redonda chiquita y orejas enormes en punta
+      g.fillCircle(26, 12, 6);
+      g.fillTriangle(20, 9, 19, 0, 25, 7);
+      g.fillTriangle(28, 7, 33, 0, 32, 9);
       g.fillStyle(detail);
-      g.fillRoundedRect(19, 7, 6, 14, 3);
+      g.fillTriangle(21, 8, 20, 2, 24, 7);
+      g.fillTriangle(29, 7, 32, 2, 31, 8);
       break;
   }
 

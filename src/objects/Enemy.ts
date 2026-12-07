@@ -167,7 +167,11 @@ export class Enemy extends Phaser.Physics.Arcade.Sprite {
     // Con arte real se usa la animación 'mudball-roll'; si no, giramos la figura
     // (es solo visual: el body sigue siendo una caja)
     this.setFlipX(this.direction === -1);
-    if (!playIfExists(this, animKey(MUDBALL_TEXTURE, 'roll'))) this.angle += this.direction * 12;
+    // Con arte real: la bola rodando de SU raza; si no, la genérica; si tampoco, giramos la figura
+    const animated =
+      playIfExists(this, animKey(this.dogTexture, 'roll')) ||
+      playIfExists(this, animKey(MUDBALL_TEXTURE, 'roll'));
+    if (!animated) this.angle += this.direction * 12;
   }
 
   // =============== ACCIONES (las llama la escena) ===============
@@ -206,6 +210,7 @@ export class Enemy extends Phaser.Physics.Arcade.Sprite {
   // byBall = false -> ERA la bola y terminó de rodar
   defeat(byBall = false) {
     if (this.state === 'dead') return;
+    const wasRolling = this.state === 'rolling';
     this.state = 'dead';
 
     // Todo GameObject es un EventEmitter: avisamos a quien escuche (la escena)
@@ -213,9 +218,11 @@ export class Enemy extends Phaser.Physics.Arcade.Sprite {
     this.emit('defeated', byBall);
     this.disableBody(false, false); // sin física, pero aún visible para la animación
 
-    // Un perro arrollado muestra su pose de derrota (si hay arte real)
+    // Un perro arrollado muestra su pose de derrota (si hay arte real).
+    // Una bola que se rompe tras rodar se queda como bola.
+    // (Antes se revisaba la textura, pero ahora la bola y el perro están en la MISMA hoja.)
     this.anims.stop();
-    if (this.texture.key === this.dogTexture) playIfExists(this, animKey(this.dogTexture, 'defeated'));
+    if (!wasRolling) playIfExists(this, animKey(this.dogTexture, 'defeated'));
 
     this.scene.tweens.add({
       targets: this,
@@ -235,7 +242,9 @@ export class Enemy extends Phaser.Physics.Arcade.Sprite {
     this.state = 'frozen';
     this.frozenUntil = time + Enemy.FROZEN_TIME;
     this.anims.stop(); // si no, la animación del perro volvería a poner su textura
-    this.setTexture(MUDBALL_TEXTURE);
+    // Con arte real: la bola con la cara de SU raza (cuadro 'trapped' de su hoja).
+    // Sin arte: la bola genérica generada con Graphics.
+    if (!playIfExists(this, animKey(this.dogTexture, 'trapped'))) this.setTexture(MUDBALL_TEXTURE);
     fitBody(this, BODY.MUDBALL.width, BODY.MUDBALL.height);
     this.clearTint();
     // pushable = false: otros cuerpos dinámicos (el jugador) no la mueven al chocar;

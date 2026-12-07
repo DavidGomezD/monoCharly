@@ -533,6 +533,68 @@ Lección: cuando cambies el tamaño de un sprite, revisa todo lo que asumía el 
 
 ---
 
+## Lección 11 — Arte real de los perros ✅  (rama `feature/arte-perros`)
+
+**Qué cambió**
+- `public/assets/sprites/dog-terrier.png`, `dog-chihuahua.png`, `dog-bulldog.png`: una hoja por raza,
+  **9 cuadros de 50x42**. Recortadas de `docs/arte/perros-hoja-original.jpg`.
+- El **sabueso** se reemplazó por el **chihuahua** (en `theme.ts`, `assets.ts` y la figura provisional).
+- `src/assets.ts`: nuevo orden de cuadros y animaciones `trapped` y `roll` por raza.
+- `src/objects/Enemy.ts`: cada perro usa **su propia bola** (con su cara al quedar atrapado).
+
+**Cuadros de cada hoja**
+| Cuadro | Pose | Animación |
+|---|---|---|
+| 0–2 | Caminar | `walk` (0,1,2,1: ida y vuelta) · `defeated` (0) |
+| 3 | Poco lodo | `mud1` |
+| 4 | Mucho lodo | `mud2` y `mud3` |
+| 5 | Atrapado en la bola (con su cara) | `trapped` |
+| 6–8 | Bola rodando | `roll` |
+
+**Decisiones al preparar el arte**
+- **Perros a la escala del mono** (0.33): el bulldog se ve más grande que el chihuahua, como en el diseño.
+- **Todas las bolas al mismo diámetro (38 px)**, aunque en el diseño la del bulldog es enorme:
+  si no, la bola "encogería" en el instante de patearla (de `trapped` a `roll`).
+- Se quitó el **polvo** pegado a las bolas rodando (el efecto de lodo ya lo hacen las partículas).
+- Se **rellenaron huecos**: partes grises o blancas (el bulldog, las caras) se parecían al fondo
+  gris de la hoja y quedaban transparentes.
+
+**Cambios de código y por qué**
+| Antes | Ahora | Por qué |
+|---|---|---|
+| `freeze()` ponía la textura `mudball` | Reproduce `trapped` de su raza (si no hay arte, `mudball`) | Cada raza tiene su bola |
+| `updateRolling()` usaba `mudball-roll` | Primero `${raza}-roll`, luego el genérico, luego girar | Mismo patrón *fallback* |
+| `defeat()` miraba la textura para saber si era bola | Mira si **estaba rodando** | Perro y bola ahora comparten hoja: la textura ya no distingue |
+
+El último punto es la lección importante: **no uses un detalle visual (la textura) para decidir lógica**.
+Funcionaba por casualidad; al cambiar el arte se rompió. El estado (`state`) es la fuente de verdad.
+
+**🐛 Bug encontrado: "tengo que estar muy cerca para pegarles"**
+Medido en el juego (perro quieto en el piso, disparando desde distintas distancias):
+
+| Distancia | Antes (chihuahua / bulldog) | Después |
+|---|---|---|
+| 60 px | pega / falla | pega / pega |
+| 90–240 px | falla / falla | pega / pega |
+
+- El disparo salía de `this.y - 6`: 6 px arriba del **centro del dibujo** del mono.
+- Con la figura vieja (42 px) eso era media altura de un perro. Con el sprite real (64 px)
+  el centro subió y el lodo salía a la altura de la cabeza de los perros; como además sube
+  un poco al salir, les pasaba por encima.
+- **Arreglo:** el disparo sale desde la **caja de colisión**: `body.bottom - SHOT_HEIGHT` (18 px sobre los pies).
+
+Es el mismo error que el del mono que caía a través del piso (lección 10): **calcular posiciones
+de juego con medidas del dibujo**. El dibujo puede cambiar; la caja de colisión (`BODY`) no.
+Regla práctica: para la lógica, usa `body`; el sprite solo para lo visual.
+
+**Ejercicios**
+1. Cambia el `frameRate` de `walk` y de `roll` en `assets.ts`.
+2. Cambia `mud2` a `[3]` y compara cómo se lee el avance del lodo.
+3. Reto: que cada raza tenga **otra velocidad** (chihuahua rápido, bulldog lento) agregando `speed` a `DogBreed` en `theme.ts`.
+4. Reto: que la bola del bulldog sea un poco más grande ajustando `BODY` por raza.
+
+---
+
 ## Próximas lecciones
 - Sonido: efectos (lanzar lodo, patada, ladridos) y música, cargados desde el manifest en `BootScene`.
 - Game feel: salto variable (soltar la tecla corta el salto), *coyote time*, *jump buffer*.
