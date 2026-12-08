@@ -115,6 +115,7 @@ export const SPRITESHEETS: SpriteSheetAsset[] = [
 export const IMAGES: ImageAsset[] = [
   { key: 'platform', file: 'assets/tiles/platform.png', enabled: true },        // 125x24, se repite a lo ancho (docs/arte/plataforma-original.jpg)
   { key: 'background', file: 'assets/backgrounds/alley.png', enabled: true },   // 1152x648, ventanas apagadas (docs/arte/fondo-original.jpg)
+  { key: 'cookie', file: 'assets/sprites/cookie.png', enabled: false },         // 18x18 galleta de premio
   { key: 'background-lit', file: 'assets/backgrounds/alley-lit.png', enabled: true }, // la misma con ventanas prendidas (src/art/alleyBackground.ts)
   { key: 'life-icon', file: 'assets/sprites/life-icon.png', enabled: true },    // 16x16 cara de mono (de la hoja del mono)
   // Introducción: el carrito de Charly (mirando a la derecha, ventana transparente)
@@ -143,6 +144,8 @@ export const AUDIO: AudioAsset[] = [
   { key: 'sfx-hit', file: 'assets/audio/hit.wav', enabled: true, volume: 0.8 },       // el lodo le pega a un perro (es muy corto y suave: más alto)
   { key: 'sfx-hurt', file: 'assets/audio/hurt.wav', enabled: true, volume: 0.7 },     // un perro toca al mono: pierde una vida
   { key: 'sfx-defeat', file: 'assets/audio/defeat.wav', enabled: true, volume: 1 },   // una bola rodando arrolla a un perro (el archivo es bajito)
+  { key: 'sfx-bark', file: 'assets/audio/bark.wav', enabled: false, volume: 0.6 },   // ladrido del chihuahua del tiempo (pendiente)
+  { key: 'sfx-cookie', file: 'assets/audio/cookie.wav', enabled: false, volume: 0.6 }, // recoger galleta (pendiente)
   { key: 'sfx-kick', file: 'assets/audio/kick.wav', enabled: true, volume: 0.6 },     // patada: la bola sale rodando (el archivo es fuerte)
 
   // Música de fondo (loop de 8 compases a 140 BPM = 13.714 s exactos).

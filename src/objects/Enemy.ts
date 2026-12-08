@@ -25,6 +25,13 @@ export class Enemy extends Phaser.Physics.Arcade.Sprite {
   static readonly JUMP_CHANCE = 0.35;   // probabilidad de saltar en cada "decisión"
   static readonly DROP_CHANCE = 0.4;    // probabilidad de dejarse caer en una orilla
 
+  // --- Vista: si ve al mono enfrente, se enoja y corre ---
+  static readonly SIGHT_RANGE = 320;    // px hacia adelante que alcanza a ver
+  static readonly SIGHT_HEIGHT = 24;    // diferencia de altura de los pies para "estar en el mismo piso"
+  static readonly CHASE_SPEED = 1.7;    // multiplica la velocidad al correr
+  static readonly CHASE_MEMORY = 1200;  // ms que sigue enojado después de perderlo de vista
+  static readonly ANGRY_TINT = 0xff7070;
+
   // --- Lodo ---
   static readonly MAX_MUD = 4;          // disparos para convertirlo en bola
   static readonly MELT_DELAY = 1200;    // ms sin recibir disparos antes de empezar a secarse
@@ -37,6 +44,8 @@ export class Enemy extends Phaser.Physics.Arcade.Sprite {
   static readonly MAX_BOUNCES = 4;      // rebotes en pared antes de romperse
 
   state: EnemyState = 'walk';
+  // Perros que ha arrollado esta bola desde que la patearon (para el combo de galletas)
+  combo = 0;
   private mud = 0;
   private direction: 1 | -1;
   private lastHitAt = 0;
@@ -47,6 +56,8 @@ export class Enemy extends Phaser.Physics.Arcade.Sprite {
   private edgeDecisionDone = false;
   private pushDir: 1 | -1 = 1;
   private pushedUntil = 0;
+  private angryUntil = 0;   // mientras time < angryUntil, corre y se pone rojo
+  private tintedAngry = false;
   // Multiplicador de velocidad al caminar (vuelta 2, 3...). Se recibe en el
   // constructor como una "prop": las constantes estáticas no cambian.
   private readonly speedMultiplier: number;
@@ -81,9 +92,11 @@ export class Enemy extends Phaser.Physics.Arcade.Sprite {
   }
 
   // Lo llama el grupo automáticamente (runChildUpdate: true) en cada frame.
-  update(time: number) {
+  // target: a quién buscar con la vista (el jugador). Es opcional para que
+  // el perro siga funcionando aunque no haya a quién ver.
+  update(time: number, target?: Phaser.Physics.Arcade.Sprite) {
     switch (this.state) {
-      case 'walk':    return this.updateWalk(time);
+      case 'walk':    return this.updateWalk(time, target);
       case 'frozen':  return this.updateFrozen(time);
       case 'rolling': return this.updateRolling();
       case 'dead':    return;
@@ -91,7 +104,7 @@ export class Enemy extends Phaser.Physics.Arcade.Sprite {
   }
 
   // =============== WALK ===============
-  private updateWalk(time: number) {
+  private updateWalk(time: number, target?: Phaser.Physics.Arcade.Sprite) {
     if (this.nextDecisionAt < 0) this.nextDecisionAt = time + Phaser.Math.Between(1500, 3000);
     // El lodo se seca y se cae poco a poco si dejan de dispararle
     if (this.mud > 0 && time - this.lastHitAt > Enemy.MELT_DELAY && time >= this.nextMeltAt) {
@@ -123,10 +136,17 @@ export class Enemy extends Phaser.Physics.Arcade.Sprite {
       this.nextDecisionAt = time + Phaser.Math.Between(1500, 3000);
     }
 
-    // Mientras más lodo, más lento
+    // ¿Ve al mono? Entonces se enoja un rato (aunque lo pierda de vista un instante)
+    if (this.mud === 0 && target && this.canSee(target)) this.angryUntil = time + Enemy.CHASE_MEMORY;
+    if (this.mud > 0) this.angryUntil = 0; // enlodado se le baja el coraje
+    const angry = time < this.angryUntil;
+
+    // Mientras más lodo, más lento. Enojado, más rápido.
     const slow = 1 - this.mud / Enemy.MAX_MUD;
-    this.setVelocityX(this.direction * Enemy.SPEED * this.speedMultiplier * slow);
+    const run = angry ? Enemy.CHASE_SPEED : 1;
+    this.setVelocityX(this.direction * Enemy.SPEED * this.speedMultiplier * slow * run);
     this.setFlipX(this.direction === -1);
+    this.setAngryLook(angry);
 
     // Sin lodo: animación de caminar (si hay arte real). Con lodo, setMud() ya puso su cuadro.
     if (this.mud === 0) playIfExists(this, animKey(this.dogTexture, 'walk'));
@@ -244,6 +264,8 @@ export class Enemy extends Phaser.Physics.Arcade.Sprite {
 
   private freeze(time: number) {
     this.state = 'frozen';
+    this.angryUntil = 0;
+    this.setAngryLook(false);
     this.frozenUntil = time + Enemy.FROZEN_TIME;
     this.anims.stop(); // si no, la animación del perro volvería a poner su textura
     // Con arte real: la bola con la cara de SU raza (cuadro 'trapped' de su hoja).
@@ -271,6 +293,7 @@ export class Enemy extends Phaser.Physics.Arcade.Sprite {
   //     punto de partida es blanco y no el color de la raza)
   private setMud(value: number) {
     this.mud = Phaser.Math.Clamp(value, 0, Enemy.MAX_MUD);
+    this.tintedAngry = false; // de aquí en adelante el tint lo decide el lodo
 
     if (this.mud > 0 && playIfExists(this, animKey(this.dogTexture, `mud${this.mud}`))) {
       this.clearTint();
@@ -288,6 +311,31 @@ export class Enemy extends Phaser.Physics.Arcade.Sprite {
       t
     );
     this.setTint(Phaser.Display.Color.GetColor(c.r, c.g, c.b));
+  }
+
+  // "Visión": el mono está ENFRENTE (hacia donde camina), cerca y en el mismo piso.
+  // Es una regla simple, sin rayos: las plataformas se pueden atravesar desde abajo,
+  // así que no hay paredes que tapen la vista dentro de un mismo piso.
+  private canSee(target: Phaser.Physics.Arcade.Sprite) {
+    if (!target.active || !target.visible) return false;
+    const tb = target.body as Phaser.Physics.Arcade.Body;
+    const dx = tb.center.x - this.body.center.x;
+    const inFront = Math.sign(dx) === this.direction;
+    const sameFloor = Math.abs(tb.bottom - this.body.bottom) <= Enemy.SIGHT_HEIGHT;
+    return inFront && sameFloor && Math.abs(dx) <= Enemy.SIGHT_RANGE;
+  }
+
+  // Enojado: tinte rojo y la animación de caminar más rápida (parece que corre).
+  // Solo toca el tint si él lo puso, para no borrar el tint del lodo (arte provisional).
+  private setAngryLook(angry: boolean) {
+    this.anims.timeScale = angry ? Enemy.CHASE_SPEED : 1;
+    if (angry && !this.tintedAngry) {
+      this.setTint(Enemy.ANGRY_TINT);
+      this.tintedAngry = true;
+    } else if (!angry && this.tintedAngry) {
+      this.clearTint();
+      this.tintedAngry = false;
+    }
   }
 
   private turnAround() {

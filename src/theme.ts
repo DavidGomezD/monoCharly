@@ -64,6 +64,8 @@ export const THEME = {
   texts: {
     pressStart: 'Presiona ENTER para jugar',
     levelComplete: '¡CALLEJÓN LIMPIO!',
+    hurry: '¡SE ACABÓ EL TIEMPO!',
+    hurrySub: '¡Ahí viene el chihuahua!',
     newLap: (lap: number) => `VUELTA ${lap}: ¡perros más rápidos!`,
     gameOver: 'GAME OVER',
     gameOverSub: 'La jauría se quedó con el callejón',

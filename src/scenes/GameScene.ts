@@ -7,6 +7,8 @@ import { LevelBuilder } from '../systems/LevelBuilder';
 import { pickSafeSpawn } from '../systems/safeSpawn';
 import { Hud } from '../ui/Hud';
 import { addAlleyBackground } from '../art/alleyBackground';
+import { Cookies } from '../objects/Cookies';
+import { Hunter } from '../objects/Hunter';
 import { Effects } from '../systems/Effects';
 import { THEME } from '../theme';
 import { getHighScore } from '../utils/highScore';
@@ -32,6 +34,12 @@ export class GameScene extends Phaser.Scene {
   private builder!: LevelBuilder;
   private hud!: Hud;
   private effects!: Effects;
+  private cookies!: Cookies;
+  // Temporizador: al llegar a 0 sale el chihuahua que persigue al mono
+  static readonly LEVEL_TIME = 60000;
+  private hurryAt = 0;
+  private lastShownSecond = -1;
+  private hunter?: Hunter;
   private level!: LevelInfo;
   private levelDone = false;
   private gameOver = false;
@@ -52,6 +60,9 @@ export class GameScene extends Phaser.Scene {
     this.levelDone = false; // importante: create() vuelve a correr al reiniciar la escena
     this.gameOver = false;
     this.gameTime = 0;
+    this.hurryAt = GameScene.LEVEL_TIME;
+    this.lastShownSecond = -1;
+    this.hunter = undefined;
 
     // Si se arrancó esta escena directo (sin menú), poner valores iniciales
     if (this.registry.get(REG.LIVES) === undefined) {
@@ -97,6 +108,8 @@ export class GameScene extends Phaser.Scene {
 
     this.physics.add.collider(this.player, platforms);
     this.physics.add.collider(this.enemies, platforms);
+    // Galletas de premio (las sueltan los perros arrollados por una bola)
+    this.cookies = new Cookies(this, platforms, this.player, (value) => this.addScore(value));
     this.setupCollisions();
 
     this.hud = new Hud(this, () => this.openPause());
@@ -113,7 +126,9 @@ export class GameScene extends Phaser.Scene {
     this.gameTime += delta;
     const now = this.gameTime;
     this.player.update(now);
-    for (const obj of this.enemies.getChildren()) (obj as Enemy).update(now);
+    this.cookies.update(now);
+    this.updateTimer(now, delta);
+    for (const obj of this.enemies.getChildren()) (obj as Enemy).update(now, this.player);
     this.checkLevelComplete();
   }
 
@@ -206,9 +221,59 @@ export class GameScene extends Phaser.Scene {
     this.physics.add.overlap(this.enemies, this.enemies, (aObj, bObj) => {
       const a = aObj as Enemy;
       const b = bObj as Enemy;
-      if (a.state === 'rolling' && b.state !== 'rolling') b.defeat(true);
-      else if (b.state === 'rolling' && a.state !== 'rolling') a.defeat(true);
+      if (a.state === 'rolling' && b.state !== 'rolling') this.runOver(a, b);
+      else if (b.state === 'rolling' && a.state !== 'rolling') this.runOver(b, a);
     });
+  }
+
+  // =============== TEMPORIZADOR ===============
+
+  private updateTimer(now: number, delta: number) {
+    if (this.levelDone) return;
+    const seconds = Math.max(0, Math.ceil((this.hurryAt - now) / 1000));
+    if (seconds !== this.lastShownSecond) {
+      this.lastShownSecond = seconds;
+      this.hud.setTime(seconds);
+      if (seconds === 0) this.releaseHunter();
+    }
+    this.hunter?.update(now, delta);
+  }
+
+  private releaseHunter() {
+    const { width, height } = this.scale;
+    // Aviso grande en pantalla
+    const title = this.add
+      .text(width / 2, height / 2 - 20, THEME.texts.hurry, {
+        fontFamily: FONT, fontSize: '40px', color: THEME.colors.danger, stroke: '#000000', strokeThickness: 6
+      })
+      .setOrigin(0.5)
+      .setDepth(90);
+    const sub = this.add
+      .text(width / 2, height / 2 + 26, THEME.texts.hurrySub, {
+        fontFamily: FONT, fontSize: '22px', color: THEME.colors.text, stroke: '#000000', strokeThickness: 4
+      })
+      .setOrigin(0.5)
+      .setDepth(90);
+    this.tweens.add({ targets: [title, sub], alpha: 0, delay: 1600, duration: 500, onComplete: () => { title.destroy(); sub.destroy(); } });
+    this.cameras.main.shake(200, 0.008);
+
+    // Sale por la esquina de arriba más lejana al mono
+    const x = this.player.x < width / 2 ? width - 40 : 40;
+    this.hunter = new Hunter(this, x, 60, this.player);
+    this.physics.add.overlap(this.player, this.hunter, () => {
+      const time = this.gameTime;
+      if (this.gameOver || this.levelDone || this.player.isInvulnerable(time)) return;
+      this.cameras.main.shake(150, 0.01);
+      this.loseLife(time);
+    });
+  }
+
+  // Una bola rodando arrolla a un perro: cuenta para el combo y suelta una galleta
+  private runOver(ball: Enemy, victim: Enemy) {
+    if (!victim.isAlive) return;
+    victim.defeat(true);
+    ball.combo += 1;
+    this.cookies.drop(victim.x, victim.y - 10, ball.combo, this.gameTime);
   }
 
   // Patada: el jugador presionó Z. Si tiene una bola de lodo pegada enfrente
@@ -276,9 +341,11 @@ export class GameScene extends Phaser.Scene {
   private checkLevelComplete() {
     if (this.levelDone) return;
     const alive = this.enemies.getChildren().filter((e) => (e as Enemy).isAlive);
-    if (alive.length > 0) return;
+    // También se espera a que recoja (o se pierdan) las galletas que quedan
+    if (alive.length > 0 || this.cookies.remaining > 0) return;
 
     this.levelDone = true;
+    this.hunter?.leave(); // nivel limpio: el chihuahua se va corriendo
     const nextLevel = (this.registry.get(REG.LEVEL) as number) + 1;
     const nextLap = getLevel(nextLevel).lap;
 

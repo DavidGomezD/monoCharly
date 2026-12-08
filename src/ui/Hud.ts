@@ -28,6 +28,7 @@ export class Hud {
   private readonly stageText: Phaser.GameObjects.Text;
   private readonly lapText: Phaser.GameObjects.Text;
   private readonly livesLabel: Phaser.GameObjects.Text;
+  private readonly timeText: Phaser.GameObjects.Text;
   private readonly lifeIcons: Phaser.GameObjects.Image[] = [];
 
   // onPause: qué hacer al tocar el botón de pausa (lo decide la escena,
@@ -46,6 +47,7 @@ export class Hud {
     this.stageText = label(width - 16, 8).setOrigin(1, 0);
     // Línea 2
     this.livesLabel = label(16, 36, THEME.colors.soft).setText('LIVES');
+    this.timeText = label(width / 2, 36).setOrigin(0.5, 0);
 
     // Botón de pausa (también se pausa con P / ESC)
     let lapRight = width - 16;
@@ -73,6 +75,20 @@ export class Hud {
     this.stageText.setText(`STAGE ${level}`);
     this.lapText.setText(lap > 1 ? `VUELTA ${lap}` : '');
     this.setLives(lives);
+  }
+
+  // Temporizador del nivel. Se actualiza aparte porque cambia cada segundo
+  // (no hace falta repintar todo el HUD). En los últimos 10 s se pone rojo y late.
+  setTime(seconds: number) {
+    if (seconds <= 0) {
+      this.timeText.setText('¡CORRE!').setColor(THEME.colors.danger);
+      return;
+    }
+    const urgent = seconds <= 10;
+    this.timeText.setText(`TIEMPO ${seconds}`).setColor(urgent ? THEME.colors.danger : THEME.colors.text);
+    if (urgent) {
+      this.scene.tweens.add({ targets: this.timeText, scale: 1.25, duration: 120, yoyo: true });
+    }
   }
 
   // Una cara de mono por vida. Las imágenes se crean cuando hacen falta y se

@@ -31,6 +31,7 @@ export function generateMissingTextures(scene: Phaser.Scene) {
   make('mud-particle', 6, 6, (g) => g.fillStyle(0xffffff).fillRect(0, 0, 6, 6));
   make('platform', 24, 24, drawPlatformTile);
   make('life-icon', 16, 16, drawLifeIcon);
+  make('cookie', 18, 18, drawCookie);
   // Carrito de Charly (introducción): carrocería, llanta y defensa por separado,
   // para que las llantas giren y la defensa pueda salir volando.
   make('car', 168, 64, drawCar);
@@ -224,6 +225,15 @@ function drawBumper(g: Phaser.GameObjects.Graphics) {
 }
 
 // ---------- Ícono de vida: cara de mono (16x16) ----------
+// ---------- Galleta de premio (18x18) ----------
+function drawCookie(g: Phaser.GameObjects.Graphics) {
+  g.fillStyle(0x3a1e0c).fillCircle(9, 9, 9);   // contorno oscuro
+  g.fillStyle(0xd9963f).fillCircle(9, 9, 8);   // masa dorada
+  g.fillStyle(0xf0b960).fillCircle(7, 7, 5);   // brillo de horneado
+  g.fillStyle(0x4a2410);                       // chispas de chocolate
+  for (const [x, y] of [[5, 6], [11, 5], [8, 10], [12, 11], [5, 12]]) g.fillRect(x, y, 2, 2);
+}
+
 function drawLifeIcon(g: Phaser.GameObjects.Graphics) {
   g.fillStyle(C.monkey);
   g.fillCircle(2.5, 9, 2.5);
