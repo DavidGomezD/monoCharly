@@ -521,6 +521,14 @@ Este es el beneficio de haber preparado el manifest en la lección 8: **cambiar 
   Se nota otro estilo (cabeza más grande, banda más brillante): es el próximo a reemplazar.
 - Todo a la misma altura que antes (47 px caminando), así que el juego se siente igual.
 
+**Versión 3 del arte del mono** (`docs/arte/monkey-hoja-v3.jpg`)
+- Diseño nuevo con las **10 poses completas** (incluido el salto), sobre fondo negro.
+- El pelaje en sombra era casi tan oscuro como el fondo: el fondo se quitó "inundando" desde los
+  bordes, se rellenaron huecos chicos (pupilas) y se quitó la sombra gris bajo los pies.
+- Se le agregó un **contorno oscuro de 1 px**, como el de los perros: sin él, el mono se perdía
+  un poco contra los ladrillos.
+- Mismo tamaño de cuadro y misma altura (47 px caminando): no hubo que cambiar código.
+
 **🐛 Bug encontrado: "el mono no aparece"**
 El mono sí aparecía, pero caía a través de todo el nivel y salía por abajo de la pantalla en el primer instante.
 - Los niveles colocaban a cada personaje por su **centro**, una celda (24 px) arriba de la plataforma.

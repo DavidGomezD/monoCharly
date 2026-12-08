@@ -68,10 +68,9 @@ const dogAnims: AnimDef[] = [
 export const SPRITESHEETS: SpriteSheetAsset[] = [
   {
     // Hoja real (lección 10): 10 cuadros de 72x64 en una fila.
-    // Versión 2: recortada de docs/arte/monkey-hoja-v2.jpg (fondo, líneas y sombras quitados),
-    // reducida y alineada por la banda roja (centro del cuadro) y los pies (borde de abajo).
-    // El cuadro 5 (salto) viene de la versión 1 (monkey-hoja-original.jpg): en la v2 el
-    // generador lo dibujó roto. Por eso su estilo es un poco distinto: es el siguiente a reemplazar.
+    // Versión 3: recortada de docs/arte/monkey-hoja-v3.jpg (fondo negro y sombras quitados),
+    // reducida y alineada por la banda roja (centro del cuadro) y los pies (borde de abajo),
+    // con un contorno oscuro de 1 px como el de los perros. Las 10 poses son del mismo diseño.
     //   0-3 caminar · 4 agachado · 5 en el aire · 6 ojos cerrados · 7-9 lanzar
     // Es más ancho que alto porque la cola (izquierda) y el brazo al lanzar
     // (derecha) sobresalen; la caja de colisión sigue siendo BODY.PLAYER (36x42).
