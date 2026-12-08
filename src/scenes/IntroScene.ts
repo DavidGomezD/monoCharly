@@ -123,11 +123,11 @@ export class IntroScene extends Phaser.Scene {
   private buildCar() {
     this.car = this.add.container(-140, FLOOR_Y).setDepth(10);
 
-    // Charly sentado: los pies quedan detrás de la puerta (y = -14) y la cabeza en la ventana
-    this.charly = this.add.sprite(-2, -14, 'monkey').setOrigin(0.5, 1);
+    // Charly sentado: los pies quedan detrás de la puerta (y = -19) y la cabeza en la ventana
+    this.charly = this.add.sprite(-2, -19, 'monkey').setOrigin(0.5, 1);
     this.carBody = this.add.image(0, -6, 'car').setOrigin(0.5, 1);
-    this.wheels = [-46, 44].map((x) => this.add.image(x, -13, 'car-wheel'));
-    this.bumper = this.add.image(82, -26, 'car-bumper'); // pegada al frente (la carrocería termina en x = 76)
+    this.wheels = [-56, 42].map((x) => this.add.image(x, -16, 'car-wheel')); // centradas en los arcos
+    this.bumper = this.add.image(90, -17, 'car-bumper'); // pegada a los soportes del frente (la carrocería termina en x = 83)
 
     this.car.add([this.charly, this.carBody, ...this.wheels, this.bumper]);
   }
@@ -178,7 +178,7 @@ export class IntroScene extends Phaser.Scene {
       duration,
       ease: 'Quad.easeOut',
       // Las llantas giran según lo que avanzó el carro (radio 13 px)
-      onUpdate: () => this.wheels.forEach((w) => (w.rotation = (this.car.x - (x - distance)) / 13))
+      onUpdate: () => this.wheels.forEach((w) => (w.rotation = (this.car.x - (x - distance)) / 15.5))
     });
   }
 
