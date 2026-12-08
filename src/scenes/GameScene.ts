@@ -467,7 +467,9 @@ export class GameScene extends Phaser.Scene {
     // Vidas y puntos se conservan; create() leerá el nuevo REG.LEVEL
     this.time.delayedCall(2500, () => {
       this.registry.set(REG.LEVEL, nextLevel);
-      this.scene.restart();
+      // Después del jefe va la escena final; si no, el siguiente nivel
+      if (this.boss) this.scene.start('EndingScene');
+      else this.scene.restart();
     });
   }
 }

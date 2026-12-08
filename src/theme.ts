@@ -87,6 +87,19 @@ export const THEME = {
       charly3: 'Ahora sí... ¡van a ver!',
       fight: '¡A PELEAR!',
       skip: 'ENTER: saltar'
+    },
+    ending: {
+      doberman: 'Auuu... ¡retirada, muchachos!',
+      charly1: '¡Y no regresen!',
+      charly2: 'Ven acá, preciosa.',
+      charly3: '¡Como nueva!',
+      end: 'FIN',
+      thanks: '¡Gracias por jugar!',
+      score: 'PUNTOS',
+      record: '¡NUEVO RÉCORD!',
+      again: 'ENTER: seguir jugando (vuelta 2)',
+      menu: 'ESC: menú',
+      skip: 'ENTER: saltar'
     }
   }
 } as const;

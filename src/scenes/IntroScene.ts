@@ -6,6 +6,7 @@ import { playIfExists } from '../objects/spriteUtils';
 import { playSfx } from '../systems/sfx';
 import { addAlleyBackground } from '../art/alleyBackground';
 import { playMusic, setMusicLevel, stopMusic } from '../systems/music';
+import { CutsceneScene, FLOOR_Y } from './CutsceneScene';
 
 // INTRODUCCIÓN: la historia de por qué Charly pelea contra los perros.
 //
@@ -22,20 +23,13 @@ import { playMusic, setMusicLevel, stopMusic } from '../systems/music';
 // Se puede saltar en cualquier momento con ENTER, ESC, espacio o un clic.
 // Los diálogos están en theme.ts (THEME.texts.intro).
 
-const FLOOR_Y = 624;        // borde de arriba del piso (fila 26 x 24 px)
 const CAR_STOP_X = 360;     // dónde se estaciona el carro
-const BEAT = 60000 / 140;   // un tiempo de la canción (140 BPM) ≈ 428 ms
 
-export class IntroScene extends Phaser.Scene {
+// El carro, los diálogos y los ayudantes wait()/tween() viven en CutsceneScene
+// (los comparte con EndingScene).
+export class IntroScene extends CutsceneScene {
   private finished = false;
-  private car!: Phaser.GameObjects.Container;
-  private carBody!: Phaser.GameObjects.Image;
-  private wheels: Phaser.GameObjects.Image[] = [];
-  private bumper!: Phaser.GameObjects.Image;
-  private charly!: Phaser.GameObjects.Sprite;
   private dogs: Phaser.GameObjects.Sprite[] = [];
-  private noteTimer?: Phaser.Time.TimerEvent;
-  private bounceTween?: Phaser.Tweens.Tween;
 
   constructor() {
     super('IntroScene');
@@ -44,14 +38,13 @@ export class IntroScene extends Phaser.Scene {
   create() {
     const { width } = this.scale;
     this.finished = false;
-    this.wheels = [];
     this.dogs = [];
 
     // Escenario: el callejón y el piso
     addAlleyBackground(this);
     this.add.tileSprite(0, FLOOR_Y, width, 24, 'platform').setOrigin(0, 0);
 
-    this.buildCar();
+    this.buildCar(-140);
     this.buildDogs();
 
     // Aviso para saltar
@@ -114,73 +107,6 @@ export class IntroScene extends Phaser.Scene {
     await this.say(this.charly, t.charly3);
     await this.showFightBanner();
     this.finish();
-  }
-
-  // ======================= EL CARRO =======================
-
-  // El carro es un Container: un grupo que se mueve junto (como un <div> con hijos).
-  // Orden de dibujo: Charly primero (atrás), luego la carrocería con su ventana
-  // transparente, las llantas y la defensa.
-  private buildCar() {
-    this.car = this.add.container(-140, FLOOR_Y).setDepth(10);
-
-    // Charly sentado: los pies quedan detrás de la puerta (y = -19) y la cabeza en la ventana
-    this.charly = this.add.sprite(-2, -19, 'monkey').setOrigin(0.5, 1);
-    this.carBody = this.add.image(0, -6, 'car').setOrigin(0.5, 1);
-    this.wheels = [-56, 42].map((x) => this.add.image(x, -16, 'car-wheel')); // centradas en los arcos
-    this.bumper = this.add.image(90, -17, 'car-bumper'); // pegada a los soportes del frente (la carrocería termina en x = 83)
-
-    this.car.add([this.charly, this.carBody, ...this.wheels, this.bumper]);
-  }
-
-  // Música a todo volumen: el carro rebota al ritmo y salen notas por la ventana
-  private startCarParty() {
-    this.bounceTween = this.tweens.add({
-      targets: [this.carBody, this.charly, this.bumper],
-      y: '-=3',
-      duration: BEAT / 2,
-      yoyo: true,
-      repeat: -1,
-      ease: 'Sine.easeInOut'
-    });
-    this.noteTimer = this.time.addEvent({
-      delay: BEAT,
-      loop: true,
-      callback: () => this.emitNote()
-    });
-  }
-
-  private stopCarParty() {
-    this.bounceTween?.stop();
-    this.noteTimer?.remove();
-  }
-
-  private emitNote() {
-    const note = this.add
-      .text(this.car.x + Phaser.Math.Between(-10, 30), FLOOR_Y - 70, Phaser.Utils.Array.GetRandom(['♪', '♫']), {
-        fontFamily: FONT, fontSize: '26px', color: THEME.colors.accent, stroke: '#000000', strokeThickness: 4
-      })
-      .setDepth(20);
-    this.tweens.add({
-      targets: note,
-      y: note.y - 70,
-      x: note.x + Phaser.Math.Between(-20, 20),
-      alpha: 0,
-      duration: 1100,
-      onComplete: () => note.destroy()
-    });
-  }
-
-  private async driveCarTo(x: number, duration: number) {
-    const distance = x - this.car.x;
-    await this.tween({
-      targets: this.car,
-      x,
-      duration,
-      ease: 'Quad.easeOut',
-      // Las llantas giran según lo que avanzó el carro (radio 13 px)
-      onUpdate: () => this.wheels.forEach((w) => (w.rotation = (this.car.x - (x - distance)) / 15.5))
-    });
   }
 
   // ======================= LOS PERROS =======================
@@ -308,55 +234,6 @@ export class IntroScene extends Phaser.Scene {
     await this.wait(900);
   }
 
-  // ======================= DIÁLOGOS =======================
-
-  // Globo de diálogo con efecto "máquina de escribir" sobre quien habla.
-  // offsetY ajusta la altura (Charly habla desde dentro del carro).
-  private async say(speaker: Phaser.GameObjects.Sprite, text: string, offsetY = 0) {
-    const m = speaker.getWorldTransformMatrix();
-    const x = Phaser.Math.Clamp(m.tx, 190, this.scale.width - 190);
-    const bottom = m.ty - speaker.height - 18 + offsetY;
-
-    const label = this.add
-      .text(0, 0, '', {
-        fontFamily: FONT, fontSize: '22px', color: '#111111', wordWrap: { width: 320 }, align: 'center'
-      })
-      .setOrigin(0.5, 1)
-      .setDepth(41);
-    // Medir el texto completo para dibujar el globo del tamaño justo
-    label.setText(text);
-    const w = label.width + 32;
-    const h = label.height + 22;
-    label.setText('');
-    label.setPosition(x, bottom - 11);
-
-    const bubble = this.add.graphics().setDepth(40);
-    bubble.fillStyle(0xffffff, 1).lineStyle(4, 0x000000, 1);
-    bubble.fillRoundedRect(x - w / 2, bottom - h, w, h, 12);
-    bubble.strokeRoundedRect(x - w / 2, bottom - h, w, h, 12);
-    // Piquito del globo, apuntando a quien habla
-    const tipX = Phaser.Math.Clamp(m.tx, x - w / 2 + 20, x + w / 2 - 20);
-    bubble.fillTriangle(tipX - 10, bottom - 2, tipX + 10, bottom - 2, tipX, bottom + 16);
-    bubble.lineBetween(tipX - 10, bottom, tipX, bottom + 16);
-    bubble.lineBetween(tipX + 10, bottom, tipX, bottom + 16);
-
-    // Máquina de escribir: una letra cada 35 ms
-    await new Promise<void>((resolve) => {
-      let i = 0;
-      this.time.addEvent({
-        delay: 35,
-        repeat: text.length - 1,
-        callback: () => {
-          label.setText(text.slice(0, ++i));
-          if (i >= text.length) resolve();
-        }
-      });
-    });
-    await this.wait(Math.max(1100, text.length * 45)); // tiempo para leerlo
-    label.destroy();
-    bubble.destroy();
-  }
-
   // ======================= FIN =======================
 
   // Pasa al juego (al terminar la historia o al saltarla)
@@ -366,18 +243,6 @@ export class IntroScene extends Phaser.Scene {
     this.cameras.main.fadeOut(300, 0, 0, 0);
     this.cameras.main.once(Phaser.Cameras.Scene2D.Events.FADE_OUT_COMPLETE, () => {
       this.scene.start('GameScene');
-    });
-  }
-
-  // ---------- Ayudantes: Phaser -> Promises ----------
-
-  private wait(ms: number) {
-    return new Promise<void>((resolve) => this.time.delayedCall(ms, resolve));
-  }
-
-  private tween(config: Phaser.Types.Tweens.TweenBuilderConfig) {
-    return new Promise<void>((resolve) => {
-      this.tweens.add({ ...config, onComplete: () => resolve() });
     });
   }
 }
