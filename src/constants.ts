@@ -21,7 +21,8 @@ export const POINTS = {
   MUD_HIT: 10,       // cada disparo de lodo que pega
   BALL_KILL: 500,    // enemigo arrollado por una bola
   BALL_BREAK: 100,   // la bola se rompe tras rebotar / caer
-  COOKIE: 200        // galleta del 1er perro de un combo; se duplica con cada perro extra
+  COOKIE: 200,       // galleta del 1er perro de un combo; se duplica con cada perro extra
+  BOSS: 5000         // derrotar al dóberman
 } as const;
 
 // Claves del "registry": datos globales que sobreviven al cambiar de escena

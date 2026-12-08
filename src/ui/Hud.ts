@@ -91,6 +91,11 @@ export class Hud {
     }
   }
 
+  // Nivel de jefe: sin temporizador
+  clearTime() {
+    this.timeText.setText('');
+  }
+
   // Una cara de mono por vida. Las imágenes se crean cuando hacen falta y se
   // ocultan cuando sobran (no se destruyen y se vuelven a crear en cada cambio).
   private setLives(lives: number) {

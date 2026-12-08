@@ -9,6 +9,10 @@ import { Hud } from '../ui/Hud';
 import { addAlleyBackground } from '../art/alleyBackground';
 import { Cookies } from '../objects/Cookies';
 import { Hunter } from '../objects/Hunter';
+import { Boss } from '../objects/Boss';
+import { BossBar } from '../ui/BossBar';
+import { LevelBuilder as LB } from '../systems/LevelBuilder';
+import { TILE } from '../levels';
 import { Effects } from '../systems/Effects';
 import { THEME } from '../theme';
 import { getHighScore } from '../utils/highScore';
@@ -40,6 +44,8 @@ export class GameScene extends Phaser.Scene {
   private hurryAt = 0;
   private lastShownSecond = -1;
   private hunter?: Hunter;
+  private boss?: Boss;
+  private bossBar?: BossBar;
   private level!: LevelInfo;
   private levelDone = false;
   private gameOver = false;
@@ -63,6 +69,8 @@ export class GameScene extends Phaser.Scene {
     this.hurryAt = GameScene.LEVEL_TIME;
     this.lastShownSecond = -1;
     this.hunter = undefined;
+    this.boss = undefined;
+    this.bossBar = undefined;
 
     // Si se arrancó esta escena directo (sin menú), poner valores iniciales
     if (this.registry.get(REG.LIVES) === undefined) {
@@ -94,17 +102,7 @@ export class GameScene extends Phaser.Scene {
 
     // --- Enemigos ---
     this.enemies = this.builder.createEnemies(this.level.speedMultiplier);
-    for (const obj of this.enemies.getChildren()) {
-      const enemy = obj as Enemy;
-      // Escuchamos el evento que emite el enemigo al ser derrotado
-      enemy.on('defeated', (byBall: boolean) => {
-        this.addScore(byBall ? POINTS.BALL_KILL : POINTS.BALL_BREAK);
-        // byBall = false -> ERA una bola y se rompió: explosión de lodo
-        if (!byBall) this.effects.burst(enemy.x, enemy.y);
-        // byBall = true -> una bola rodando lo arrolló: el momento más satisfactorio
-        else playSfx(this, 'sfx-defeat');
-      });
-    }
+    for (const obj of this.enemies.getChildren()) this.hookEnemy(obj as Enemy);
 
     this.physics.add.collider(this.player, platforms);
     this.physics.add.collider(this.enemies, platforms);
@@ -113,6 +111,8 @@ export class GameScene extends Phaser.Scene {
     this.setupCollisions();
 
     this.hud = new Hud(this, () => this.openPause());
+    // Nivel de jefe (tiene que ir después del HUD: le quita el temporizador)
+    if (this.level.data.boss) this.createBoss(platforms);
     this.refreshHud();
     this.setupPause();
 
@@ -128,6 +128,7 @@ export class GameScene extends Phaser.Scene {
     this.player.update(now);
     this.cookies.update(now);
     this.updateTimer(now, delta);
+    this.boss?.update(now);
     for (const obj of this.enemies.getChildren()) (obj as Enemy).update(now, this.player);
     this.checkLevelComplete();
   }
@@ -226,10 +227,99 @@ export class GameScene extends Phaser.Scene {
     });
   }
 
+  // Escuchamos el evento que emite cada enemigo al ser derrotado
+  // (también los que llegan después, con el aullido del jefe)
+  private hookEnemy(enemy: Enemy) {
+    enemy.on('defeated', (byBall: boolean) => {
+      this.addScore(byBall ? POINTS.BALL_KILL : POINTS.BALL_BREAK);
+      // byBall = false -> ERA una bola y se rompió: explosión de lodo
+      if (!byBall) this.effects.burst(enemy.x, enemy.y);
+      // byBall = true -> una bola rodando lo arrolló: el momento más satisfactorio
+      else playSfx(this, 'sfx-defeat');
+    });
+  }
+
+  // =============== JEFE ===============
+
+  private createBoss(platforms: Phaser.Physics.Arcade.StaticGroup) {
+    const pos = LB.toPixels(this.level.data.boss!);
+    this.boss = new Boss(this, pos.x, pos.y, this.player, {
+      minionCount: () => this.enemies.getChildren().filter((e) => (e as Enemy).isAlive).length,
+      spawnMinions: (count) => this.spawnMinions(count),
+      onHealthChange: (hp, max) => this.bossBar?.set(hp, max),
+      onDefeated: () => this.onBossDefeated()
+    });
+    this.bossBar = new BossBar(this, THEME.texts.bossName);
+    this.hud.clearTime();
+
+    const boss = this.boss;
+    this.physics.add.collider(boss, platforms);
+
+    // Bola rodando contra el jefe: le quita vida y la bola se rompe
+    this.physics.add.overlap(boss, this.enemies, (_b, e) => {
+      const ball = e as Enemy;
+      if (ball.state !== 'rolling') return;
+      if (boss.takeHit(this.gameTime)) ball.defeat(false);
+    });
+
+    // El lodo no le hace nada: salpica y desaparece
+    this.physics.add.overlap(boss, this.player.shots, (_b, s) => {
+      const shot = s as Phaser.Physics.Arcade.Sprite;
+      if (!shot.active || !boss.isAlive) return;
+      this.effects.splat(shot.x, shot.y);
+      shot.disableBody(true, true);
+    });
+
+    // Lo que le quita vida al mono: tocar al jefe, sus púas y las ondas del salto
+    const hurtPlayer = () => {
+      const time = this.gameTime;
+      if (this.gameOver || this.levelDone || this.player.isInvulnerable(time)) return;
+      this.cameras.main.shake(150, 0.01);
+      this.loseLife(time);
+    };
+    this.physics.add.overlap(this.player, boss, () => boss.isHarmful && hurtPlayer());
+    this.physics.add.overlap(this.player, boss.spikes, (_p, s) => {
+      (s as Phaser.GameObjects.GameObject).destroy();
+      hurtPlayer();
+    });
+    // La onda solo te alcanza si estás PARADO en el piso (saltando la esquivas)
+    this.physics.add.overlap(this.player, boss.waves, () => this.player.body.blocked.down && hurtPlayer());
+
+    // Presentación
+    const { width, height } = this.scale;
+    const title = this.add
+      .text(width / 2, height / 2 - 20, THEME.texts.bossIntro, { fontFamily: FONT, fontSize: '40px', color: THEME.colors.danger, stroke: '#000000', strokeThickness: 6 })
+      .setOrigin(0.5).setDepth(90);
+    const hint = this.add
+      .text(width / 2, height / 2 + 26, THEME.texts.bossHint, { fontFamily: FONT, fontSize: '22px', color: THEME.colors.text, stroke: '#000000', strokeThickness: 4 })
+      .setOrigin(0.5).setDepth(90);
+    this.tweens.add({ targets: [title, hint], alpha: 0, delay: 2000, duration: 500, onComplete: () => { title.destroy(); hint.destroy(); } });
+  }
+
+  // Aullido: caen perros normales desde arriba, lejos del jefe
+  private spawnMinions(count: number) {
+    for (let i = 0; i < count; i++) {
+      const col = Phaser.Math.Between(4, 44);
+      const enemy = new Enemy(this, col * TILE, 4 * TILE, this.level.speedMultiplier);
+      this.enemies.add(enemy);
+      this.hookEnemy(enemy);
+    }
+  }
+
+  private onBossDefeated() {
+    this.addScore(POINTS.BOSS);
+    this.effects.burst(this.boss!.x, this.boss!.y);
+    // La pandilla se dispersa
+    for (const obj of this.enemies.getChildren().slice()) {
+      const e = obj as Enemy;
+      if (e.isAlive) e.defeat(false);
+    }
+  }
+
   // =============== TEMPORIZADOR ===============
 
   private updateTimer(now: number, delta: number) {
-    if (this.levelDone) return;
+    if (this.levelDone || this.boss) return; // en el jefe no hay temporizador
     const seconds = Math.max(0, Math.ceil((this.hurryAt - now) / 1000));
     if (seconds !== this.lastShownSecond) {
       this.lastShownSecond = seconds;
@@ -343,6 +433,7 @@ export class GameScene extends Phaser.Scene {
     const alive = this.enemies.getChildren().filter((e) => (e as Enemy).isAlive);
     // También se espera a que recoja (o se pierdan) las galletas que quedan
     if (alive.length > 0 || this.cookies.remaining > 0) return;
+    if (this.boss && this.boss.isAlive) return; // nivel de jefe: se gana derrotándolo
 
     this.levelDone = true;
     this.hunter?.leave(); // nivel limpio: el chihuahua se va corriendo
@@ -351,7 +442,7 @@ export class GameScene extends Phaser.Scene {
 
     const { width, height } = this.scale;
     this.add
-      .text(width / 2, height / 2, THEME.texts.levelComplete, {
+      .text(width / 2, height / 2, this.boss ? THEME.texts.bossDown : THEME.texts.levelComplete, {
         fontFamily: FONT,
         fontSize: '44px',
         color: THEME.colors.accent,

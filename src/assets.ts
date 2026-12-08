@@ -109,12 +109,36 @@ export const SPRITESHEETS: SpriteSheetAsset[] = [
     frameHeight: 14,
     enabled: true,
     anims: [{ name: 'spin', frames: range(0, 3), frameRate: 14, repeat: -1 }]
+  },
+  {
+    // JEFE: dóberman con collar de púas. Hoja de 10 cuadros (5x2) mirando a la derecha:
+    // 0 parado, 1-2 corriendo, 3 raspando el piso, 4 aullando,
+    // 5 saltando, 6 sacudiéndose, 7 mareado, 8 golpeado, 9 derrotado
+    key: 'boss-doberman',
+    file: 'assets/sprites/boss-doberman.png',
+    frameWidth: 96,
+    frameHeight: 80,
+    enabled: true, // docs/arte/doberman-hoja.jpg
+    anims: [
+      { name: 'idle', frames: [0], frameRate: 1, repeat: -1 },
+      { name: 'walk', frames: [1, 0, 2, 0], frameRate: 6, repeat: -1 },
+      { name: 'run', frames: [1, 2], frameRate: 12, repeat: -1 },
+      { name: 'paw', frames: [3, 0], frameRate: 8, repeat: -1 },
+      { name: 'howl', frames: [4], frameRate: 1, repeat: -1 },
+      { name: 'jump', frames: [5], frameRate: 1, repeat: -1 },
+      { name: 'shake', frames: [6], frameRate: 1, repeat: -1 },
+      { name: 'dizzy', frames: [7], frameRate: 1, repeat: -1 },
+      { name: 'hurt', frames: [8], frameRate: 1, repeat: -1 },
+      { name: 'defeated', frames: [9], frameRate: 1, repeat: 0 }
+    ]
   }
 ];
 
 export const IMAGES: ImageAsset[] = [
   { key: 'platform', file: 'assets/tiles/platform.png', enabled: true },        // 125x24, se repite a lo ancho (docs/arte/plataforma-original.jpg)
   { key: 'background', file: 'assets/backgrounds/alley.png', enabled: true },   // 1152x648, ventanas apagadas (docs/arte/fondo-original.jpg)
+  { key: 'boss-spike', file: 'assets/sprites/boss-spike.png', enabled: false },  // 18x8 púa del collar (apunta a la derecha)
+  { key: 'boss-wave', file: 'assets/sprites/boss-wave.png', enabled: false },    // 40x20 onda de polvo del salto
   { key: 'cookie', file: 'assets/sprites/cookie.png', enabled: false },         // 18x18 galleta de premio
   { key: 'background-lit', file: 'assets/backgrounds/alley-lit.png', enabled: true }, // la misma con ventanas prendidas (src/art/alleyBackground.ts)
   { key: 'life-icon', file: 'assets/sprites/life-icon.png', enabled: true },    // 16x16 cara de mono (de la hoja del mono)

@@ -44,6 +44,7 @@ export interface LevelData {
   platforms: PlatformData[];
   enemies: Cell[];
   playerStart: Cell;
+  boss?: Cell;   // si existe, es nivel de jefe: sin temporizador y se gana derrotándolo
 }
 
 // ---------- Los niveles ----------
@@ -130,6 +131,24 @@ export const LEVELS: LevelData[] = [
       { x: 42, y: 6 }
     ],
     playerStart: { x: 34, y: 26 }
+  },
+  {
+    // Nivel 5 = JEFE FINAL. Arena abierta: piso completo para las embestidas,
+    // dos repisas a los lados para escapar y una en medio para esquivar el salto.
+    // Los perros normales los trae el jefe con su aullido (son la "munición").
+    name: 'Jefe del callejón',
+    platforms: [
+      { x: 0, y: 26, width: 48 },
+      { x: 0, y: 21, width: 12 },
+      { x: 36, y: 21, width: 12 },
+      { x: 12, y: 16, width: 24 }
+    ],
+    enemies: [
+      { x: 6, y: 21 },
+      { x: 42, y: 21 }
+    ],
+    playerStart: { x: 8, y: 26 },
+    boss: { x: 38, y: 26 }
   }
 ];
 

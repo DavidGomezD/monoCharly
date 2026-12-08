@@ -32,6 +32,9 @@ export function generateMissingTextures(scene: Phaser.Scene) {
   make('platform', 24, 24, drawPlatformTile);
   make('life-icon', 16, 16, drawLifeIcon);
   make('cookie', 18, 18, drawCookie);
+  make('boss-doberman', 96, 80, drawDoberman);
+  make('boss-spike', 18, 8, drawSpike);
+  make('boss-wave', 40, 20, drawWave);
   // Carrito de Charly (introducción): carrocería, llanta y defensa por separado,
   // para que las llantas giren y la defensa pueda salir volando.
   make('car', 168, 64, drawCar);
@@ -225,6 +228,39 @@ function drawBumper(g: Phaser.GameObjects.Graphics) {
 }
 
 // ---------- Ícono de vida: cara de mono (16x16) ----------
+// ---------- Jefe: dóberman (96x80, mirando a la derecha) ----------
+function drawDoberman(g: Phaser.GameObjects.Graphics) {
+  const black = 0x1c1a1f, rust = 0xa8552a;
+  g.fillStyle(black);
+  g.fillRect(14, 30, 8, 4);                  // cola corta
+  g.fillEllipse(44, 48, 56, 30);             // cuerpo
+  g.fillRect(22, 54, 9, 26); g.fillRect(56, 54, 9, 26); // patas
+  g.fillStyle(rust);
+  g.fillRect(22, 72, 9, 6); g.fillRect(56, 72, 9, 6);   // calcetas óxido
+  g.fillStyle(black);
+  g.fillEllipse(74, 32, 30, 24);             // cabeza
+  g.fillRect(80, 32, 16, 12);                // hocico
+  g.fillTriangle(64, 24, 70, 2, 76, 22);     // oreja parada
+  g.fillStyle(rust);
+  g.fillRect(84, 40, 12, 5);                 // hocico color óxido
+  g.fillCircle(76, 28, 3);                   // ceja
+  g.fillStyle(0xff3030).fillRect(78, 27, 4, 3); // ojo rojo
+  g.fillStyle(0x6b4a2a).fillRect(60, 40, 10, 16); // collar
+  g.fillStyle(0xd8d8d8);                      // púas
+  for (const y of [40, 46, 52]) g.fillTriangle(58, y, 52, y + 2, 58, y + 4);
+}
+
+function drawSpike(g: Phaser.GameObjects.Graphics) {
+  g.fillStyle(0x2a2a2a).fillTriangle(0, 0, 18, 4, 0, 8);
+  g.fillStyle(0xe6e6e6).fillTriangle(1, 1, 16, 4, 1, 7);
+}
+
+function drawWave(g: Phaser.GameObjects.Graphics) {
+  g.fillStyle(0x8a6a48, 0.9).fillEllipse(20, 14, 40, 12);
+  g.fillStyle(0xb89a72, 0.9).fillEllipse(26, 9, 20, 10);
+  g.fillEllipse(12, 11, 14, 8);
+}
+
 // ---------- Galleta de premio (18x18) ----------
 function drawCookie(g: Phaser.GameObjects.Graphics) {
   g.fillStyle(0x3a1e0c).fillCircle(9, 9, 9);   // contorno oscuro
