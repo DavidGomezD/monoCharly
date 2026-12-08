@@ -31,6 +31,11 @@ export function generateMissingTextures(scene: Phaser.Scene) {
   make('mud-particle', 6, 6, (g) => g.fillStyle(0xffffff).fillRect(0, 0, 6, 6));
   make('platform', 24, 24, drawPlatformTile);
   make('life-icon', 16, 16, drawLifeIcon);
+  // Carrito de Charly (introducción): carrocería, llanta y defensa por separado,
+  // para que las llantas giren y la defensa pueda salir volando.
+  make('car', 168, 64, drawCar);
+  make('car-wheel', 26, 26, drawWheel);
+  make('car-bumper', 12, 18, drawBumper);
 
   if (!scene.textures.exists('background')) createBackground(scene, 'background', GAME_WIDTH, GAME_HEIGHT);
 }
@@ -167,6 +172,55 @@ function drawPlatformTile(g: Phaser.GameObjects.Graphics) {
   g.fillRect(0, 16, 24, 1);
   g.fillCircle(5, 20, 1.2);  // remaches
   g.fillCircle(17, 20, 1.2);
+}
+
+// ---------- Carrito azul (168x64), mirando a la derecha ----------
+// La ventana se deja casi transparente: el mono se dibuja DETRÁS del carro
+// y se le ve la cabeza por la ventana.
+function drawCar(g: Phaser.GameObjects.Graphics) {
+  // Carrocería baja
+  g.fillStyle(C.car);
+  g.fillRoundedRect(0, 28, 160, 30, 8);
+  g.fillStyle(C.carDark);
+  g.fillRect(4, 48, 152, 6);              // franja inferior
+  // Cabina: techo y pilares (la ventana queda hueca)
+  g.fillStyle(C.car);
+  g.fillRect(56, 4, 58, 7);               // techo
+  g.fillTriangle(40, 30, 56, 4, 62, 30);  // pilar trasero
+  g.fillTriangle(110, 30, 114, 4, 132, 30); // pilar delantero (parabrisas)
+  g.fillRect(84, 8, 4, 22);               // poste entre ventanas
+  // Vidrio muy transparente: se ve al mono detrás
+  g.fillStyle(C.carGlass, 0.22);
+  g.fillRect(60, 11, 24, 19);
+  g.fillRect(88, 11, 24, 19);
+  // Huecos de las llantas
+  g.fillStyle(0x000000, 0.55);
+  g.fillCircle(38, 58, 15);
+  g.fillCircle(128, 58, 15);
+  // Luces
+  g.fillStyle(C.headlight);
+  g.fillRect(152, 33, 8, 7);
+  g.fillStyle(C.taillight);
+  g.fillRect(0, 33, 6, 7);
+  // Manija
+  g.fillStyle(C.carDark);
+  g.fillRect(92, 36, 10, 3);
+}
+
+function drawWheel(g: Phaser.GameObjects.Graphics) {
+  g.fillStyle(C.tire);
+  g.fillCircle(13, 13, 13);
+  g.fillStyle(C.metal);
+  g.fillCircle(13, 13, 6);
+  g.fillStyle(C.metalLight);
+  g.fillRect(12, 4, 2, 18);   // rayo: deja ver que la llanta gira
+}
+
+function drawBumper(g: Phaser.GameObjects.Graphics) {
+  g.fillStyle(C.metal);
+  g.fillRoundedRect(0, 0, 12, 18, 3);
+  g.fillStyle(C.metalLight);
+  g.fillRect(2, 2, 2, 14);
 }
 
 // ---------- Ícono de vida: cara de mono (16x16) ----------

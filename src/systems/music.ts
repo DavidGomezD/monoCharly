@@ -49,8 +49,14 @@ export function stopMusic(scene: Phaser.Scene, key = GAME_MUSIC) {
   scene.sound.get(key)?.stop();
 }
 
+// Volumen relativo al normal: 1 = normal, 0.35 = bajita, 2.5 = "¡a todo volumen!"
+// (el resultado nunca pasa de 1, el máximo)
+export function setMusicLevel(scene: Phaser.Scene, multiplier: number, key = GAME_MUSIC) {
+  const music = scene.sound.get(key) as VolumeSound | null;
+  music?.setVolume(Math.min(1, baseVolume(key) * multiplier));
+}
+
 // Bajar (ducked = true) o restaurar el volumen, por ejemplo al pausar
 export function duckMusic(scene: Phaser.Scene, ducked: boolean, key = GAME_MUSIC) {
-  const music = scene.sound.get(key) as VolumeSound | null;
-  music?.setVolume(baseVolume(key) * (ducked ? DUCK : 1));
+  setMusicLevel(scene, ducked ? DUCK : 1, key);
 }

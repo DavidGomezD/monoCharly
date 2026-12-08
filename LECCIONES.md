@@ -669,6 +669,36 @@ Si un archivo falta, el juego sigue en silencio para ese efecto.
 
 ---
 
+## Lección 14 — Introducción animada (cinemática) ✅
+
+**La historia:** Charly llega en su carrito azul con la música a todo volumen. El terrier le grita
+"¡Bájale a tu desmadre!", Charly le contesta "No tengo su tiempo", llegan los otros perros y le
+arrancan la defensa al carro. Charly se baja... **¡A PELEAR!** Se salta con ENTER, ESC, espacio o clic.
+
+**Archivos**
+- `src/scenes/IntroScene.ts` (nuevo): la cinemática. Menú → **IntroScene** → GameScene.
+- `src/theme.ts`: los diálogos (`THEME.texts.intro`) y los colores del carro. Cambia los textos ahí.
+- `src/art/placeholders.ts`: el carro, sus llantas y la defensa (figuras provisionales).
+- `src/assets.ts`: `car`, `car-wheel` y `car-bumper` listos para arte real.
+- `src/systems/music.ts`: `setMusicLevel()` para subir la música "a todo volumen".
+
+**Conceptos**
+| Concepto | Para qué | Equivalente web |
+|---|---|---|
+| `async/await` con `wait()` y `tween()` | Escribir la historia paso a paso, en orden | Encadenar llamadas a una API |
+| `Promise.all([...])` | Varias animaciones al mismo tiempo (los 3 perros saltan) | Peticiones en paralelo |
+| `Container` | Mover el carro con Charly, llantas y defensa juntos | Un `<div>` con hijos |
+| Sacar un hijo del Container (`remove` + `add.existing`) | La defensa sale volando por su cuenta | Mover un nodo del DOM |
+| Ventana transparente + Charly detrás | Ver al mono "dentro" del carro | `z-index` |
+| Máquina de escribir | Los diálogos aparecen letra por letra | Un `setInterval` |
+
+**Ejercicios**
+1. Cambia los diálogos en `theme.ts` y la velocidad de la máquina de escribir (35 ms por letra).
+2. Reto: que la introducción solo se vea la primera vez (pista: `localStorage`, como el récord).
+3. Reto: que el carro aparezca de fondo, chueco y sin defensa, en el nivel 1.
+
+---
+
 ## Próximas lecciones
 - Sonido: efectos (lanzar lodo, patada, ladridos) y música, cargados desde el manifest en `BootScene`.
 - Game feel: salto variable (soltar la tecla corta el salto), *coyote time*, *jump buffer*.

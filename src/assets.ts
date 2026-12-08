@@ -108,7 +108,11 @@ export const IMAGES: ImageAsset[] = [
   { key: 'mud', file: 'assets/sprites/mud-shot.png', enabled: false },          // disparo
   { key: 'platform', file: 'assets/tiles/platform.png', enabled: false },       // 24x24, se repite
   { key: 'background', file: 'assets/backgrounds/alley.png', enabled: false },  // 1152x648
-  { key: 'life-icon', file: 'assets/sprites/life-icon.png', enabled: true }     // 16x16 cara de mono (de la hoja del mono)
+  { key: 'life-icon', file: 'assets/sprites/life-icon.png', enabled: true },    // 16x16 cara de mono (de la hoja del mono)
+  // Introducción: el carrito de Charly (mirando a la derecha, ventana transparente)
+  { key: 'car', file: 'assets/sprites/car.png', enabled: false },               // 168x64, sin llantas ni defensa
+  { key: 'car-wheel', file: 'assets/sprites/car-wheel.png', enabled: false },   // 26x26
+  { key: 'car-bumper', file: 'assets/sprites/car-bumper.png', enabled: false }  // 12x18, la defensa delantera
 ];
 
 // ---------- Sonido ----------

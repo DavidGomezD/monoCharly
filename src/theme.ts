@@ -21,6 +21,14 @@ export const THEME = {
     monkeyFace: 0xd9a066,
     monkeyBand: 0xd62f2f,
 
+    // Carrito azul de Charly (introducción)
+    car: 0x2f6fdf,
+    carDark: 0x1d4a9e,
+    carGlass: 0xbfe6ff,
+    tire: 0x1a1a1a,
+    headlight: 0xffe27a,
+    taillight: 0xd62f2f,
+
     // Lodo
     mud: 0x6b4423,         // color final del tint al cubrir a un perro
     mudShot: 0x7a4a24,     // disparo
@@ -62,6 +70,17 @@ export const THEME = {
     newRecord: '¡NUEVO RÉCORD!',
     backToMenu: 'ENTER para volver al menú',
     record: 'RÉCORD',
-    score: 'PUNTAJE'
+    score: 'PUNTAJE',
+
+    // Diálogos de la introducción (IntroScene). Edítalos aquí sin tocar la escena.
+    intro: {
+      terrier1: '¡Oye, tú! ¡Bájale a tu desmadre!',
+      charly1: 'No tengo su tiempo.',
+      terrier2: '¿Ah, no? ¡Muchachos!',
+      charly2: '¡Mi defensa!',
+      charly3: 'Ahora sí... ¡van a ver!',
+      fight: '¡A PELEAR!',
+      skip: 'ENTER: saltar'
+    }
   }
 } as const;

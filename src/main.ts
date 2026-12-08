@@ -2,6 +2,7 @@ import Phaser from 'phaser';
 import { GAME_HEIGHT, GAME_WIDTH, GRAVITY } from './constants';
 import { BootScene } from './scenes/BootScene';
 import { MenuScene } from './scenes/MenuScene';
+import { IntroScene } from './scenes/IntroScene';
 import { GameScene } from './scenes/GameScene';
 import { GameOverScene } from './scenes/GameOverScene';
 import { PauseScene } from './scenes/PauseScene';
@@ -32,7 +33,7 @@ const config: Phaser.Types.Core.GameConfig = {
   },
   // La primera escena arranca sola: BootScene prepara el arte y pasa al menú.
   // PauseScene va al final para dibujarse ENCIMA de GameScene.
-  scene: [BootScene, MenuScene, GameScene, GameOverScene, PauseScene]
+  scene: [BootScene, MenuScene, IntroScene, GameScene, GameOverScene, PauseScene]
 };
 
 new Phaser.Game(config);
