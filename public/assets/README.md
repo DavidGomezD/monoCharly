@@ -54,4 +54,17 @@ cuadrícula, numerados de izquierda a derecha y de arriba abajo, empezando en 0.
 | `platform.png` | `platform` | 24x24, se **repite** a lo ancho (madera arriba, viga de metal abajo) |
 
 ## audio/
-Reservada para la lección de sonido (efectos `.wav`/`.ogg` y música). Todavía no se usa.
+Efectos de sonido. Se activan en `AUDIO` dentro de `src/assets.ts` (con su volumen).
+
+| Archivo | Clave | Cuándo suena |
+|---|---|---|
+| `jump.wav` | `sfx-jump` | El mono salta |
+| `throw.wav` | `sfx-throw` | El mono lanza lodo |
+| `bounce.wav` | `sfx-bounce` | La bola rodando choca con una pared |
+| `hit.wav` | `sfx-hit` | El lodo le pega a un perro |
+| `hurt.wav` | `sfx-hurt` | Un perro toca al mono y pierde una vida |
+| `defeat.wav` | `sfx-defeat` | Una bola rodando arrolla a un perro |
+| `kick.wav` | `sfx-kick` | El mono patea la bola y sale rodando |
+
+Para efectos retro: https://sfxr.me → ajustar el sonido → descargarlo como `.wav`.
+Anota de dónde sale cada archivo y su licencia en `docs/creditos.md`.

@@ -10,6 +10,7 @@ import { Effects } from '../systems/Effects';
 import { THEME } from '../theme';
 import { getHighScore } from '../utils/highScore';
 import { PAUSE_KEYS } from '../input/controls';
+import { playSfx } from '../systems/sfx';
 
 // Una "escena" es una pantalla del juego (menú, nivel, game over...).
 // Ciclo de vida:
@@ -87,6 +88,8 @@ export class GameScene extends Phaser.Scene {
         this.addScore(byBall ? POINTS.BALL_KILL : POINTS.BALL_BREAK);
         // byBall = false -> ERA una bola y se rompió: explosión de lodo
         if (!byBall) this.effects.burst(enemy.x, enemy.y);
+        // byBall = true -> una bola rodando lo arrolló: el momento más satisfactorio
+        else playSfx(this, 'sfx-defeat');
       });
     }
 
@@ -158,6 +161,7 @@ export class GameScene extends Phaser.Scene {
         shot.disableBody(true, true);
         (enemyObj as Enemy).hit(this.gameTime);
         this.addScore(POINTS.MUD_HIT);
+        playSfx(this, 'sfx-hit');
       },
       (_shotObj, enemyObj) => {
         const state = (enemyObj as Enemy).state;
@@ -235,6 +239,7 @@ export class GameScene extends Phaser.Scene {
   }
 
   private loseLife(time: number) {
+    playSfx(this, 'sfx-hurt');
     this.registry.inc(REG.LIVES, -1);
     this.refreshHud();
 

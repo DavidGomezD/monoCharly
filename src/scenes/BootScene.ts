@@ -1,5 +1,5 @@
 import Phaser from 'phaser';
-import { animKey, IMAGES, SPRITESHEETS } from '../assets';
+import { animKey, AUDIO, IMAGES, SPRITESHEETS } from '../assets';
 import { generateMissingTextures } from '../art/placeholders';
 
 // Escena de arranque: prepara TODOS los recursos una sola vez y pasa al menú.
@@ -20,7 +20,7 @@ export class BootScene extends Phaser.Scene {
   preload() {
     // Si un archivo activado no existe, avisamos y seguimos: create() pondrá la figura.
     this.load.on(Phaser.Loader.Events.FILE_LOAD_ERROR, (file: Phaser.Loader.File) => {
-      console.warn(`[assets] no se pudo cargar "${file.src}"; se usará la figura generada`);
+      console.warn(`[assets] no se pudo cargar "${file.src}"; se usará la figura generada (o silencio, si es un sonido)`);
     });
 
     for (const s of SPRITESHEETS) {
@@ -30,7 +30,9 @@ export class BootScene extends Phaser.Scene {
     for (const img of IMAGES) {
       if (img.enabled) this.load.image(img.key, img.file);
     }
-    // Aquí irá también el audio (lección de sonido): this.load.audio('throw', 'assets/audio/throw.wav');
+    for (const a of AUDIO) {
+      if (a.enabled) this.load.audio(a.key, a.file);
+    }
   }
 
   create() {

@@ -111,5 +111,28 @@ export const IMAGES: ImageAsset[] = [
   { key: 'life-icon', file: 'assets/sprites/life-icon.png', enabled: true }     // 16x16 cara de mono (de la hoja del mono)
 ];
 
+// ---------- Sonido ----------
+// Efectos de sonido (archivos en public/assets/audio/). Igual que el arte:
+// enabled: false -> no se carga y el juego queda en silencio para ese efecto.
+// volume: 0 a 1, para equilibrar unos efectos contra otros.
+// Para crear efectos retro: https://sfxr.me (botón para descargar .wav).
+export interface AudioAsset {
+  key: string;
+  file: string;
+  enabled: boolean;
+  volume?: number;
+}
+
+export const AUDIO: AudioAsset[] = [
+  { key: 'sfx-jump', file: 'assets/audio/jump.wav', enabled: true, volume: 0.5 },  // el mono salta
+  { key: 'sfx-throw', file: 'assets/audio/throw.wav', enabled: true, volume: 0.4 }, // lanza lodo (suena seguido: más bajo)
+  { key: 'sfx-bounce', file: 'assets/audio/bounce.wav', enabled: true, volume: 0.5 }, // la bola rodando choca con una pared
+  { key: 'sfx-hit', file: 'assets/audio/hit.wav', enabled: true, volume: 0.8 },       // el lodo le pega a un perro (es muy corto y suave: más alto)
+  { key: 'sfx-hurt', file: 'assets/audio/hurt.wav', enabled: true, volume: 0.7 },     // un perro toca al mono: pierde una vida
+  { key: 'sfx-defeat', file: 'assets/audio/defeat.wav', enabled: true, volume: 1 },   // una bola rodando arrolla a un perro (el archivo es bajito)
+  { key: 'sfx-kick', file: 'assets/audio/kick.wav', enabled: true, volume: 0.6 }      // patada: la bola sale rodando (el archivo es fuerte)
+  // Próximos: sfx-trap (bola atrapada), sfx-level (nivel completado)
+];
+
 // Nombre completo de una animación: animKey('monkey', 'walk') -> 'monkey-walk'
 export const animKey = (key: string, name: string) => `${key}-${name}`;

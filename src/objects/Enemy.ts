@@ -3,6 +3,7 @@ import { animKey } from '../assets';
 import { BODY } from '../constants';
 import { DogBreed, THEME } from '../theme';
 import { fitBody, placeOnFeet, playIfExists } from './spriteUtils';
+import { playSfx } from '../systems/sfx';
 
 // El enemigo: un perro callejero de raza al azar.
 // Estados (una "máquina de estados"):
@@ -158,6 +159,7 @@ export class Enemy extends Phaser.Physics.Arcade.Sprite {
       this.direction = this.body.blocked.left ? 1 : -1;
       this.bounces++;
       this.scene.cameras.main.shake(60, 0.004);
+      playSfx(this.scene, 'sfx-bounce');
       if (this.bounces > Enemy.MAX_BOUNCES) return this.defeat();
     }
 
@@ -205,6 +207,7 @@ export class Enemy extends Phaser.Physics.Arcade.Sprite {
     this.direction = direction;
     this.bounces = 0;
     this.setAngle(0);
+    playSfx(this.scene, 'sfx-kick');
   }
 
   // byBall = true  -> lo arrolló otra bola

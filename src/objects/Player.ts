@@ -3,6 +3,7 @@ import { animKey } from '../assets';
 import { BODY } from '../constants';
 import { fitBody, placeOnFeet, playIfExists } from './spriteUtils';
 import { Action, createActionKeys } from '../input/controls';
+import { playSfx } from '../systems/sfx';
 
 // El jugador: un mono que lanza bolas de lodo.
 // Extiende Arcade.Sprite: ES un sprite con físicas, y además sabe moverse,
@@ -132,6 +133,7 @@ export class Player extends Phaser.Physics.Arcade.Sprite {
     if (Phaser.Input.Keyboard.JustDown(this.keys.jump) && this.isOnGround()) {
       this.setVelocityY(-Player.JUMP_FORCE);
       this.squash(Player.JUMP_STRETCH.x, Player.JUMP_STRETCH.y);
+      playSfx(this.scene, 'sfx-jump');
     }
   }
 
@@ -169,6 +171,7 @@ export class Player extends Phaser.Physics.Arcade.Sprite {
 
     this.nextShotAt = time + Player.SHOT_COOLDOWN;
     this.lastThrowAt = time;
+    playSfx(this.scene, 'sfx-throw'); // solo si el disparo salió (había lugar en el pool)
   }
 
   // Devuelve al pool los disparos viejos o fuera de pantalla.
