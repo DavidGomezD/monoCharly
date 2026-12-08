@@ -4,6 +4,7 @@ import { FONT } from '../constants';
 import { THEME } from '../theme';
 import { playIfExists } from '../objects/spriteUtils';
 import { playSfx } from '../systems/sfx';
+import { addAlleyBackground } from '../art/alleyBackground';
 import { playMusic, setMusicLevel, stopMusic } from '../systems/music';
 
 // INTRODUCCIÓN: la historia de por qué Charly pelea contra los perros.
@@ -47,7 +48,7 @@ export class IntroScene extends Phaser.Scene {
     this.dogs = [];
 
     // Escenario: el callejón y el piso
-    this.add.image(0, 0, 'background').setOrigin(0, 0);
+    addAlleyBackground(this);
     this.add.tileSprite(0, FLOOR_Y, width, 24, 'platform').setOrigin(0, 0);
 
     this.buildCar();

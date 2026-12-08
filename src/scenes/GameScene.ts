@@ -6,6 +6,7 @@ import { getLevel, LevelInfo } from '../levels';
 import { LevelBuilder } from '../systems/LevelBuilder';
 import { pickSafeSpawn } from '../systems/safeSpawn';
 import { Hud } from '../ui/Hud';
+import { addAlleyBackground } from '../art/alleyBackground';
 import { Effects } from '../systems/Effects';
 import { THEME } from '../theme';
 import { getHighScore } from '../utils/highScore';
@@ -62,7 +63,7 @@ export class GameScene extends Phaser.Scene {
     this.highScore = getHighScore();
 
     // --- Fondo (callejón). Primero = queda atrás de todo ---
-    this.add.image(0, 0, 'background').setOrigin(0, 0);
+    addAlleyBackground(this); // con ventanas y farol animados
 
     // --- Nivel (datos -> objetos) ---
     this.level = getLevel(this.registry.get(REG.LEVEL) as number);

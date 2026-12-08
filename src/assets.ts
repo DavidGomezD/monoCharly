@@ -100,13 +100,22 @@ export const SPRITESHEETS: SpriteSheetAsset[] = [
     frameHeight: 48,
     enabled: false,
     anims: [{ name: 'roll', frames: range(0, 3), frameRate: 14, repeat: -1 }]
+  },
+  {
+    // Disparo: bola de lodo de 4 cuadros que gira en el aire (docs/arte/lodo-original.jpg)
+    key: 'mud',
+    file: 'assets/sprites/mud-shot.png',
+    frameWidth: 14,
+    frameHeight: 14,
+    enabled: true,
+    anims: [{ name: 'spin', frames: range(0, 3), frameRate: 14, repeat: -1 }]
   }
 ];
 
 export const IMAGES: ImageAsset[] = [
-  { key: 'mud', file: 'assets/sprites/mud-shot.png', enabled: false },          // disparo
   { key: 'platform', file: 'assets/tiles/platform.png', enabled: true },        // 125x24, se repite a lo ancho (docs/arte/plataforma-original.jpg)
-  { key: 'background', file: 'assets/backgrounds/alley.png', enabled: false },  // 1152x648
+  { key: 'background', file: 'assets/backgrounds/alley.png', enabled: true },   // 1152x648, ventanas apagadas (docs/arte/fondo-original.jpg)
+  { key: 'background-lit', file: 'assets/backgrounds/alley-lit.png', enabled: true }, // la misma con ventanas prendidas (src/art/alleyBackground.ts)
   { key: 'life-icon', file: 'assets/sprites/life-icon.png', enabled: true },    // 16x16 cara de mono (de la hoja del mono)
   // Introducción: el carrito de Charly (mirando a la derecha, ventana transparente)
   { key: 'car', file: 'assets/sprites/car.png', enabled: true },                // 168x69, sin llantas ni defensa (docs/arte/carro-original.jpg)

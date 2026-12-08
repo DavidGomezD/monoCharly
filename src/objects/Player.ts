@@ -167,6 +167,9 @@ export class Player extends Phaser.Physics.Arcade.Sprite {
     body.setGravityY(-1000); // 1200 del mundo - 1000 = cae poquito: arco suave
 
     shot.setVelocity(this.facing * Player.SHOT_SPEED, -80);
+    // Que gire hacia donde vuela: al voltear el dibujo, el giro se invierte
+    shot.setFlipX(this.facing < 0);
+    playIfExists(shot, animKey('mud', 'spin'));
     shot.setData('born', time);
 
     this.nextShotAt = time + Player.SHOT_COOLDOWN;
