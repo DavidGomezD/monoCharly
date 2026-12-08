@@ -105,7 +105,7 @@ export const SPRITESHEETS: SpriteSheetAsset[] = [
 
 export const IMAGES: ImageAsset[] = [
   { key: 'mud', file: 'assets/sprites/mud-shot.png', enabled: false },          // disparo
-  { key: 'platform', file: 'assets/tiles/platform.png', enabled: false },       // 24x24, se repite
+  { key: 'platform', file: 'assets/tiles/platform.png', enabled: true },        // 125x24, se repite a lo ancho (docs/arte/plataforma-original.jpg)
   { key: 'background', file: 'assets/backgrounds/alley.png', enabled: false },  // 1152x648
   { key: 'life-icon', file: 'assets/sprites/life-icon.png', enabled: true },    // 16x16 cara de mono (de la hoja del mono)
   // Introducción: el carrito de Charly (mirando a la derecha, ventana transparente)
