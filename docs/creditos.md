@@ -14,6 +14,11 @@ Así, si el juego se publica, todo está documentado.
 | `public/assets/audio/defeat.wav` | Generado en sfxr.me (preset laserShoot) | David Gómez | Propio (generado con jsfxr) |
 | `public/assets/audio/kick.wav` | Generado en sfxr.me (preset explosion) | David Gómez | Propio (generado con jsfxr) |
 
+## Música
+| Archivo | Origen | Autor | Licencia |
+|---|---|---|---|
+| `public/assets/audio/music-game.ogg` / `.mp3` | Compuesta en GarageBand (iPhone) con loops de Apple y grabación propia. Original: `docs/audio/musica-juego-original.wav` | David Gómez | Propia. Los loops de Apple se pueden usar dentro de composiciones propias, sin regalías; no se distribuyen sueltos. |
+
 ## Arte
 | Archivo | Origen |
 |---|---|

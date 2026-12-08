@@ -4,6 +4,7 @@ import { THEME } from '../theme';
 import { addBackdrop } from '../ui/backdrop';
 import { getHighScore } from '../utils/highScore';
 import { controlsSummary } from '../input/controls';
+import { duckMusic, isMusicOn, playMusic, setMusicOn, stopMusic } from '../systems/music';
 
 // Pantalla de inicio: título + "Presiona ENTER".
 // Todos los textos vienen de theme.ts.
@@ -68,6 +69,30 @@ export class MenuScene extends Phaser.Scene {
         color: c.danger
       })
       .setOrigin(0.5);
+
+    // Música desde el menú. La misma canción sigue sonando al empezar la partida
+    // (playMusic no la reinicia si ya suena).
+    // Ojo: los navegadores no dejan sonar audio hasta la primera tecla o clic;
+    // Phaser deja la música "en espera" y arranca sola con esa primera interacción.
+    playMusic(this);
+    duckMusic(this, false);
+
+    // Música sí/no: con la tecla M o con un clic
+    const musicLabel = () => `M: música ${isMusicOn() ? 'SÍ' : 'NO'}`;
+    const musicText = this.add
+      .text(width / 2, height * 0.95, musicLabel(), { fontFamily: FONT, fontSize: '18px', color: c.soft })
+      .setOrigin(0.5)
+      .setInteractive({ useHandCursor: true });
+    const toggleMusic = () => {
+      const on = !isMusicOn();
+      setMusicOn(on);
+      if (on) playMusic(this);
+      else stopMusic(this);
+      musicText.setText(musicLabel());
+    };
+    musicText.on('pointerdown', toggleMusic);
+    this.input.keyboard!.on('keydown-M', toggleMusic);
+    this.events.once(Phaser.Scenes.Events.SHUTDOWN, () => this.input.keyboard!.off('keydown-M', toggleMusic));
 
     // once: escucha la tecla UNA sola vez (evita arrancar dos veces).
     // La espera evita que un ENTER que venía presionado desde Game Over arranque solo.

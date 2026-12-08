@@ -647,6 +647,28 @@ Comprobado: con 6.5 s en pausa, el reloj de juego no se movió y la bola siguió
 
 ---
 
+## Lección 13 — Sonido y música ✅  (rama `feature/sonido` y `feature/musica`)
+
+**Efectos** (`src/systems/sfx.ts` → `playSfx(scene, 'sfx-...')`): salto, lanzar, golpe, rebote,
+perder vida, perro arrollado y patada. Se declaran en `AUDIO` (assets.ts) con su volumen.
+Si un archivo falta, el juego sigue en silencio para ese efecto.
+
+**Música** (`src/systems/music.ts`):
+- Suena en loop desde el menú principal y durante la partida; **no se reinicia** al empezar ni al pasar de nivel (usa el administrador
+  de sonido global y no la vuelve a crear si ya suena).
+- En pausa baja al 35% (*ducking*); en Game Over o al salir al menú se detiene.
+- Se activa/desactiva en la pausa (**Música: SÍ/NO**) o con **M** en el menú principal. Se guarda en el navegador.
+
+**Por qué OGG y no MP3 para el loop:** al convertir a MP3 se agregan ~26 ms de silencio
+(13.714 s → 13.740 s) y al repetir se oye un saltito. El OGG conserva la duración exacta.
+
+**Ejercicios**
+1. Ajusta los volúmenes en `AUDIO` hasta que ningún efecto tape a los demás.
+2. Reto: un control de volumen (no solo SÍ/NO) en la pausa.
+3. Reto: otra canción para el menú que se cambie al empezar la partida.
+
+---
+
 ## Próximas lecciones
 - Sonido: efectos (lanzar lodo, patada, ladridos) y música, cargados desde el manifest en `BootScene`.
 - Game feel: salto variable (soltar la tecla corta el salto), *coyote time*, *jump buffer*.

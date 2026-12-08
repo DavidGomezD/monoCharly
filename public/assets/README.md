@@ -65,6 +65,10 @@ Efectos de sonido. Se activan en `AUDIO` dentro de `src/assets.ts` (con su volum
 | `hurt.wav` | `sfx-hurt` | Un perro toca al mono y pierde una vida |
 | `defeat.wav` | `sfx-defeat` | Una bola rodando arrolla a un perro |
 | `kick.wav` | `sfx-kick` | El mono patea la bola y sale rodando |
+| `music-game.ogg` (+ `.mp3`) | `music-game` | Música de fondo de la partida, en loop |
+
+La música debe durar compases completos para que el loop no tenga cortes
+(8 compases a 140 BPM = 13.714 s). Exportarla en OGG: el MP3 agrega un silencio mínimo al inicio.
 
 Para efectos retro: https://sfxr.me → ajustar el sonido → descargarlo como `.wav`.
 Anota de dónde sale cada archivo y su licencia en `docs/creditos.md`.

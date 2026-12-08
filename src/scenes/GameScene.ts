@@ -11,6 +11,7 @@ import { THEME } from '../theme';
 import { getHighScore } from '../utils/highScore';
 import { PAUSE_KEYS } from '../input/controls';
 import { playSfx } from '../systems/sfx';
+import { duckMusic, playMusic, stopMusic } from '../systems/music';
 
 // Una "escena" es una pantalla del juego (menú, nivel, game over...).
 // Ciclo de vida:
@@ -100,6 +101,10 @@ export class GameScene extends Phaser.Scene {
     this.hud = new Hud(this, () => this.openPause());
     this.refreshHud();
     this.setupPause();
+
+    // Música: si ya suena (venimos de otro nivel), sigue sin reiniciarse
+    playMusic(this);
+    duckMusic(this, false);
   }
 
   update(_time: number, delta: number) {
@@ -126,6 +131,7 @@ export class GameScene extends Phaser.Scene {
     const onResume = () => {
       keyboard.resetKeys();
       this.player.reloadControls();
+      duckMusic(this, false); // volumen normal al volver
     };
     this.events.on(Phaser.Scenes.Events.RESUME, onResume);
 
@@ -140,6 +146,7 @@ export class GameScene extends Phaser.Scene {
   private openPause() {
     if (this.gameOver || this.levelDone || this.scene.isPaused()) return;
     this.scene.pause();
+    duckMusic(this, true); // la música sigue, pero más bajita
     this.scene.launch('PauseScene');
   }
 
@@ -256,6 +263,7 @@ export class GameScene extends Phaser.Scene {
 
     // Sin vidas: detener todo y pasar a Game Over
     this.gameOver = true;
+    stopMusic(this);
     this.physics.pause();
     this.player.setTint(0x5f574f);
     this.time.delayedCall(1500, () => this.scene.start('GameOverScene'));

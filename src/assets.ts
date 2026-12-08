@@ -118,7 +118,8 @@ export const IMAGES: ImageAsset[] = [
 // Para crear efectos retro: https://sfxr.me (botón para descargar .wav).
 export interface AudioAsset {
   key: string;
-  file: string;
+  // Una ruta, o varias en orden de preferencia: el navegador usa la primera que pueda leer
+  file: string | string[];
   enabled: boolean;
   volume?: number;
 }
@@ -130,7 +131,17 @@ export const AUDIO: AudioAsset[] = [
   { key: 'sfx-hit', file: 'assets/audio/hit.wav', enabled: true, volume: 0.8 },       // el lodo le pega a un perro (es muy corto y suave: más alto)
   { key: 'sfx-hurt', file: 'assets/audio/hurt.wav', enabled: true, volume: 0.7 },     // un perro toca al mono: pierde una vida
   { key: 'sfx-defeat', file: 'assets/audio/defeat.wav', enabled: true, volume: 1 },   // una bola rodando arrolla a un perro (el archivo es bajito)
-  { key: 'sfx-kick', file: 'assets/audio/kick.wav', enabled: true, volume: 0.6 }      // patada: la bola sale rodando (el archivo es fuerte)
+  { key: 'sfx-kick', file: 'assets/audio/kick.wav', enabled: true, volume: 0.6 },     // patada: la bola sale rodando (el archivo es fuerte)
+
+  // Música de fondo (loop de 8 compases a 140 BPM = 13.714 s exactos).
+  // OGG primero: conserva la duración exacta y el loop no tiene cortes.
+  // MP3 de respaldo: al codificarse agrega ~26 ms de silencio (se nota un saltito al repetir).
+  {
+    key: 'music-game',
+    file: ['assets/audio/music-game.ogg', 'assets/audio/music-game.mp3'],
+    enabled: true,
+    volume: 0.4 // de fondo: que no tape los efectos
+  }
   // Próximos: sfx-trap (bola atrapada), sfx-level (nivel completado)
 ];
 

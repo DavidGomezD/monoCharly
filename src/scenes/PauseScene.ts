@@ -1,6 +1,7 @@
 import Phaser from 'phaser';
 import { FONT } from '../constants';
 import { THEME } from '../theme';
+import { duckMusic, isMusicOn, playMusic, setMusicOn, stopMusic } from '../systems/music';
 import {
   Action, ACTIONS, getBindings, keyName, PAUSE_KEYS, RESERVED_KEYS, resetBindings, setBinding
 } from '../input/controls';
@@ -18,6 +19,7 @@ import {
 type Item =
   | { kind: 'resume' }
   | { kind: 'bind'; action: Action }
+  | { kind: 'music' }
   | { kind: 'reset' }
   | { kind: 'quit' };
 
@@ -44,6 +46,7 @@ export class PauseScene extends Phaser.Scene {
     this.items = [
       { kind: 'resume' },
       ...ACTIONS.map((a): Item => ({ kind: 'bind', action: a.id })),
+      { kind: 'music' },
       { kind: 'reset' },
       { kind: 'quit' }
     ];
@@ -62,8 +65,8 @@ export class PauseScene extends Phaser.Scene {
       .setOrigin(0.5);
 
     // Posición (y) de cada opción:
-    //   Continuar · (título CONTROLES) · 4 acciones · Restablecer · Salir al menú
-    const ys = [150, 265, 305, 345, 385, 445, 505];
+    //   Continuar · (título CONTROLES) · 4 acciones · Música · Restablecer · Salir al menú
+    const ys = [150, 265, 305, 345, 385, 435, 485, 535];
     this.items.forEach((item, i) => {
       const text = this.add
         .text(width / 2, ys[i], '', { fontFamily: FONT, fontSize: '24px', color: c.text })
@@ -128,11 +131,24 @@ export class PauseScene extends Phaser.Scene {
         this.waitingFor = item.action;
         this.setHint('Presiona la tecla nueva (ESC para cancelar)', true);
         return this.refresh();
+      case 'music': {
+        const on = !isMusicOn();
+        setMusicOn(on);
+        if (on) {
+          playMusic(this);
+          duckMusic(this, true); // seguimos en pausa: que arranque bajita
+        } else {
+          stopMusic(this);
+        }
+        this.setHint(on ? 'Música activada.' : 'Música desactivada.');
+        return this.refresh();
+      }
       case 'reset':
         resetBindings();
         this.setHint('Controles restablecidos.');
         return this.refresh();
       case 'quit':
+        stopMusic(this);
         this.scene.stop('GameScene');
         return this.scene.start('MenuScene'); // start también cierra esta escena
     }
@@ -153,6 +169,7 @@ export class PauseScene extends Phaser.Scene {
       let label: string;
       switch (item.kind) {
         case 'resume': label = 'Continuar'; break;
+        case 'music': label = `Música: ${isMusicOn() ? 'SÍ' : 'NO'}`; break;
         case 'reset': label = 'Restablecer controles'; break;
         case 'quit': label = 'Salir al menú'; break;
         case 'bind': {
