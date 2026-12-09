@@ -152,7 +152,8 @@ export const IMAGES: ImageAsset[] = [
   // Introducción: el carrito de Charly (mirando a la derecha, ventana transparente)
   { key: 'car', file: 'assets/sprites/car.png', enabled: true },                // 168x69, sin llantas ni defensa (docs/arte/carro-original.jpg)
   { key: 'car-wheel', file: 'assets/sprites/car-wheel.png', enabled: true },    // 31x31
-  { key: 'car-bumper', file: 'assets/sprites/car-bumper.png', enabled: true }   // 30x18, la defensa delantera
+  { key: 'car-bumper', file: 'assets/sprites/car-bumper.png', enabled: true },  // 30x18, la defensa delantera
+  { key: 'logo', file: 'assets/ui/logo.png', enabled: true }                   // 860x223 logo gótico cromado del menú (docs/arte/logo-original.jpg)
 ];
 
 // ---------- Sonido ----------

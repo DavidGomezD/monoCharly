@@ -30,23 +30,7 @@ export class MenuScene extends Phaser.Scene {
     const touch = isTouchConsole(); // versión móvil: textos de la consola
     addBackdrop(this);
 
-    this.add
-      .text(width / 2, height * 0.26, THEME.title, {
-        fontFamily: FONT_TITLE, // fuente arcade para el logo
-        fontSize: '60px',
-        color: c.soft,
-        stroke: '#3a1d0a',
-        strokeThickness: 10
-      })
-      .setOrigin(0.5);
-
-    this.add
-      .text(width / 2, height * 0.26 + 64, THEME.subtitle, {
-        fontFamily: FONT,
-        fontSize: '22px',
-        color: c.text
-      })
-      .setOrigin(0.5);
+    this.addLogo(width);
 
     // El protagonista y un perro de cada raza, como "elenco"
     const castY = height * 0.5;
@@ -120,6 +104,41 @@ export class MenuScene extends Phaser.Scene {
     this.padText = this.add
       .text(this.scale.width - 16, 16, '', { fontFamily: FONT, fontSize: '16px', color: c.accent, align: 'right' })
       .setOrigin(1, 0);
+  }
+
+  // LOGO del juego (public/assets/ui/logo.png): cae desde arriba con un rebote
+  // y luego "respira" muy suave. Si la imagen no cargó, se usa el título en texto.
+  private addLogo(width: number) {
+    const y = 140;
+    if (!this.textures.exists('logo')) {
+      this.add
+        .text(width / 2, y, THEME.title, {
+          fontFamily: FONT_TITLE,
+          fontSize: '60px',
+          color: THEME.colors.soft,
+          stroke: '#3a1d0a',
+          strokeThickness: 10
+        })
+        .setOrigin(0.5);
+      this.add
+        .text(width / 2, y + 64, THEME.subtitle, { fontFamily: FONT, fontSize: '22px', color: THEME.colors.text })
+        .setOrigin(0.5);
+      return;
+    }
+    // El juego usa pixelArt (sin suavizado), pero el logo es una imagen detallada
+    // con cromo: con filtro LINEAL se ve suave al escalarse en cualquier pantalla.
+    this.textures.get('logo').setFilter(Phaser.Textures.FilterMode.LINEAR);
+
+    const logo = this.add.image(width / 2, -150, 'logo');
+    this.tweens.add({
+      targets: logo,
+      y,
+      duration: 900,
+      ease: 'Bounce.easeOut',
+      onComplete: () => {
+        this.tweens.add({ targets: logo, scale: 1.02, duration: 1600, ease: 'Sine.easeInOut', yoyo: true, repeat: -1 });
+      }
+    });
   }
 
   // Control: A o START para jugar
