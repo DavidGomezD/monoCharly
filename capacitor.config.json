@@ -1,0 +1,8 @@
+{
+  "appId": "com.davidgomez.monocharly",
+  "appName": "Mono Charly",
+  "webDir": "dist",
+  "android": {
+    "backgroundColor": "#111111"
+  }
+}
