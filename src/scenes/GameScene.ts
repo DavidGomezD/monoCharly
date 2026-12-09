@@ -11,6 +11,7 @@ import { Cookies } from '../objects/Cookies';
 import { EMPTY_INVENTORY, PowerUps } from '../objects/PowerUps';
 import { Hunter } from '../objects/Hunter';
 import { Boss } from '../objects/Boss';
+import { PAD, PadButtons } from '../input/gamepad';
 import { BossBar } from '../ui/BossBar';
 import { LevelBuilder as LB } from '../systems/LevelBuilder';
 import { TILE } from '../levels';
@@ -41,6 +42,7 @@ export class GameScene extends Phaser.Scene {
   private effects!: Effects;
   private cookies!: Cookies;
   private powerUps!: PowerUps;
+  private pad!: PadButtons; // START del control = pausa
   // Temporizador: al llegar a 0 sale el chihuahua que persigue al mono
   static readonly LEVEL_TIME = 60000;
   private hurryAt = 0;
@@ -131,6 +133,11 @@ export class GameScene extends Phaser.Scene {
   }
 
   update(_time: number, delta: number) {
+    this.pad.update();
+    if (this.pad.justPressed(PAD.START) && !this.gameOver && !this.levelDone) {
+      this.openPause();
+      return;
+    }
     if (this.gameOver) return;
     this.gameTime += delta;
     const now = this.gameTime;
@@ -148,6 +155,7 @@ export class GameScene extends Phaser.Scene {
   // scene.pause() detiene update, física, tweens y temporizadores; la escena
   // se sigue dibujando, por eso el juego se ve congelado detrás del menú.
   private setupPause() {
+    this.pad = new PadButtons(this);
     const keyboard = this.input.keyboard!;
     const onKey = (event: KeyboardEvent) => {
       if (!event.repeat && PAUSE_KEYS.includes(event.keyCode)) this.openPause();
@@ -157,6 +165,7 @@ export class GameScene extends Phaser.Scene {
     // Al volver de la pausa: soltar teclas "pegadas" y tomar los controles nuevos
     const onResume = () => {
       keyboard.resetKeys();
+      this.pad = new PadButtons(this); // que el START con el que cerraste la pausa no la vuelva a abrir
       this.player.reloadControls();
       this.powerUps.refreshHud(); // por si cambiaron las teclas de los consumibles
       duckMusic(this, false); // volumen normal al volver

@@ -1,4 +1,5 @@
 import Phaser from 'phaser';
+import { PAD, PadButtons } from '../input/gamepad';
 import { animKey } from '../assets';
 import { FONT, REG } from '../constants';
 import { THEME } from '../theme';
@@ -29,6 +30,8 @@ export class EndingScene extends CutsceneScene {
   private doberman!: Phaser.GameObjects.Sprite;
   private gang: Phaser.GameObjects.Sprite[] = [];
   private skipText!: Phaser.GameObjects.Text;
+  private pad!: PadButtons;
+  private leaving = false;
 
   constructor() {
     super('EndingScene');
@@ -38,6 +41,8 @@ export class EndingScene extends CutsceneScene {
     const { width } = this.scale;
     this.skipped = false;
     this.finalShown = false;
+    this.leaving = false;
+    this.pad = new PadButtons(this);
 
     addAlleyBackground(this);
     this.add.tileSprite(0, FLOOR_Y, width, 24, 'platform').setOrigin(0, 0);
@@ -265,13 +270,29 @@ export class EndingScene extends CutsceneScene {
     text(height * 0.84, t.menu, 18, THEME.colors.soft);
   }
 
+  // Control: A o START = seguir / saltar · B = menú / saltar
+  update() {
+    this.pad.update();
+    if (this.pad.justPressed(PAD.A) || this.pad.justPressed(PAD.START)) {
+      if (this.finalShown) this.continueGame();
+      else this.skip();
+    } else if (this.pad.justPressed(PAD.B)) {
+      if (this.finalShown) this.toMenu();
+      else this.skip();
+    }
+  }
+
   // Seguir jugando: GameScene ya tiene el siguiente nivel en el registry (vuelta 2)
   private continueGame() {
+    if (this.leaving) return;
+    this.leaving = true;
     this.cameras.main.fadeOut(300, 0, 0, 0);
     this.cameras.main.once(Phaser.Cameras.Scene2D.Events.FADE_OUT_COMPLETE, () => this.scene.start('GameScene'));
   }
 
   private toMenu() {
+    if (this.leaving) return;
+    this.leaving = true;
     stopMusic(this);
     this.scene.start('MenuScene');
   }

@@ -2,7 +2,8 @@ import Phaser from 'phaser';
 import { animKey } from '../assets';
 import { BODY } from '../constants';
 import { fitBody, placeOnFeet, playIfExists } from './spriteUtils';
-import { Action, createActionKeys } from '../input/controls';
+import { Action } from '../input/controls';
+import { InputSource } from '../input/InputSource';
 import { playSfx } from '../systems/sfx';
 
 // El jugador: un mono que lanza bolas de lodo.
@@ -37,7 +38,8 @@ export class Player extends Phaser.Physics.Arcade.Sprite {
 
   // Una tecla por ACCIÓN (izquierda, derecha, saltar, lanzar). Cuál tecla es
   // cada una lo decide la configuración de controles (src/input/controls.ts).
-  private keys: Record<Action, Phaser.Input.Keyboard.Key>;
+  // Teclado + control juntos: Player solo pregunta por ACCIONES
+  private readonly controls: InputSource; // (no "input": ese nombre ya lo usa GameObject)
   // Multiplicador de velocidad al caminar (el refresco lo sube un rato)
   speedBoost = 1;
   private facing: 1 | -1 = 1;  // 1 = derecha, -1 = izquierda
@@ -79,9 +81,8 @@ export class Player extends Phaser.Physics.Arcade.Sprite {
     // (x, y) son los PIES: así no importa si el dibujo mide 42 o 64 px de alto
     placeOnFeet(this, x, y);
 
-    // Controles
-    const keyboard = scene.input.keyboard!;
-    this.keys = createActionKeys(keyboard);
+    // Controles (teclado y control)
+    this.controls = new InputSource(scene);
 
     // Pool de disparos: se reciclan en vez de crearse y destruirse.
     this.shots = scene.physics.add.group({
@@ -106,6 +107,7 @@ export class Player extends Phaser.Physics.Arcade.Sprite {
 
   // La escena llama esto en su update(), ~60 veces por segundo.
   update(time: number) {
+    this.controls.update(); // leer teclado y control UNA vez por frame
     this.handleMovement();
     this.handleJump();
     this.handleShooting(time);
@@ -116,18 +118,18 @@ export class Player extends Phaser.Physics.Arcade.Sprite {
 
   // ¿Se acaba de presionar la tecla de esta acción? (una vez por pulsación)
   justPressed(action: Action) {
-    return Phaser.Input.Keyboard.JustDown(this.keys[action]);
+    return this.controls.justPressed(action);
   }
 
   // ---------- Comportamientos ----------
 
   private handleMovement() {
     const speed = Player.SPEED * this.speedBoost;
-    if (this.keys.left.isDown) {
+    if (this.controls.isDown('left')) {
       this.setVelocityX(-speed);
       this.setFlipX(true);
       this.facing = -1;
-    } else if (this.keys.right.isDown) {
+    } else if (this.controls.isDown('right')) {
       this.setVelocityX(speed);
       this.setFlipX(false);
       this.facing = 1;
@@ -138,7 +140,7 @@ export class Player extends Phaser.Physics.Arcade.Sprite {
 
   private handleJump() {
     // Solo salta si está en el piso. JustDown evita saltos en bucle.
-    if (Phaser.Input.Keyboard.JustDown(this.keys.jump) && this.isOnGround()) {
+    if (this.controls.justPressed('jump') && this.isOnGround()) {
       this.setVelocityY(-Player.JUMP_FORCE);
       this.squash(Player.JUMP_STRETCH.x, Player.JUMP_STRETCH.y);
       playSfx(this.scene, 'sfx-jump');
@@ -147,7 +149,7 @@ export class Player extends Phaser.Physics.Arcade.Sprite {
 
   private handleShooting(time: number) {
     // isDown + cooldown = disparo continuo dejando la tecla presionada.
-    if (this.keys.shoot.isDown && time >= this.nextShotAt) {
+    if (this.controls.isDown('shoot') && time >= this.nextShotAt) {
       if (this.onKickAttempt?.(this.facing)) {
         this.nextShotAt = time + Player.SHOT_COOLDOWN; // la patada también "gasta" el turno
         this.lastThrowAt = time;
@@ -202,9 +204,7 @@ export class Player extends Phaser.Physics.Arcade.Sprite {
   // La escena lo llama al salir de la pausa: si el jugador cambió los controles,
   // se sueltan las teclas viejas y se toman las nuevas.
   reloadControls() {
-    const keyboard = this.scene.input.keyboard!;
-    for (const key of Object.values(this.keys)) keyboard.removeKey(key);
-    this.keys = createActionKeys(keyboard);
+    this.controls.reload();
   }
 
   // ---------- Daño ----------

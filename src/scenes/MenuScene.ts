@@ -1,5 +1,6 @@
 import { EMPTY_INVENTORY } from '../objects/PowerUps';
 import Phaser from 'phaser';
+import { PAD, PadButtons } from '../input/gamepad';
 import { FONT, REG, START_LIVES } from '../constants';
 import { THEME } from '../theme';
 import { addBackdrop } from '../ui/backdrop';
@@ -10,11 +11,19 @@ import { duckMusic, isMusicOn, playMusic, setMusicOn, stopMusic } from '../syste
 // Pantalla de inicio: título + "Presiona ENTER".
 // Todos los textos vienen de theme.ts.
 export class MenuScene extends Phaser.Scene {
+  private pad!: PadButtons;
+  private padReady = false;
+  private starting = false;
+  private padText!: Phaser.GameObjects.Text;
+
   constructor() {
     super('MenuScene');
   }
 
   create() {
+    this.pad = new PadButtons(this);
+    this.padReady = false;
+    this.starting = false;
     const { width, height } = this.scale;
     const c = THEME.colors;
     addBackdrop(this);
@@ -101,10 +110,27 @@ export class MenuScene extends Phaser.Scene {
     // La espera evita que un ENTER que venía presionado desde Game Over arranque solo.
     this.time.delayedCall(300, () => {
       this.input.keyboard!.once('keydown-ENTER', () => this.startGame());
+      this.padReady = true;
     });
+
+    // Aviso del control (aparece en cuanto el navegador lo detecta)
+    this.padText = this.add
+      .text(this.scale.width - 16, 16, '', { fontFamily: FONT, fontSize: '16px', color: c.accent, align: 'right' })
+      .setOrigin(1, 0);
+  }
+
+  // Control: A o START para jugar
+  update() {
+    this.pad.update();
+    this.padText.setText(
+      this.pad.connected ? 'CONTROL CONECTADO\nA: jugar   B: lodo   cruceta: consumibles' : ''
+    );
+    if (this.padReady && (this.pad.justPressed(PAD.A) || this.pad.justPressed(PAD.START))) this.startGame();
   }
 
   private startGame() {
+    if (this.starting) return; // teclado y control podrían pedirlo a la vez
+    this.starting = true;
     // El registry es un "store" global del juego (como un Context de React):
     // los datos sobreviven al cambiar o reiniciar escenas.
     this.registry.set(REG.SCORE, 0);

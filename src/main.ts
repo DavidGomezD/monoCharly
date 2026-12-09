@@ -15,6 +15,7 @@ const config: Phaser.Types.Core.GameConfig = {
   parent: 'game',             // id del <div> en index.html
   backgroundColor: '#0f1633',
   pixelArt: true,             // sin suavizado, para estilo retro
+  input: { gamepad: true },   // soporte para control (Xbox, PlayStation, genérico)
   // Resolución interna 1152x648 (384x216 lógicos x3, 16:9).
   // FIT la escala para que quepa en la ventana sin deformarse (como
   // object-fit: contain en CSS) y CENTER_BOTH la centra. El juego "piensa"

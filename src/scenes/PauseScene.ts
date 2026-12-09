@@ -1,4 +1,5 @@
 import Phaser from 'phaser';
+import { PAD, PadButtons } from '../input/gamepad';
 import { FONT } from '../constants';
 import { THEME } from '../theme';
 import { duckMusic, isMusicOn, playMusic, setMusicOn, stopMusic } from '../systems/music';
@@ -24,10 +25,11 @@ type Item =
   | { kind: 'quit' };
 
 const K = Phaser.Input.Keyboard.KeyCodes;
-const HINT = '↑ ↓ elegir   ENTER aceptar   P / ESC continuar';
+const HINT = '↑ ↓ elegir   ENTER / A aceptar   P / ESC / B continuar';
 
 export class PauseScene extends Phaser.Scene {
   private items: Item[] = [];
+  private pad!: PadButtons;
   private texts: Phaser.GameObjects.Text[] = [];
   private selected = 0;
   private waitingFor: Action | null = null; // acción esperando su tecla nueva
@@ -42,6 +44,7 @@ export class PauseScene extends Phaser.Scene {
     const c = THEME.colors;
     this.selected = 0;
     this.waitingFor = null;
+    this.pad = new PadButtons(this);
     this.texts = [];
     this.items = [
       { kind: 'resume' },
@@ -96,6 +99,21 @@ export class PauseScene extends Phaser.Scene {
       this.input.keyboard!.off('keydown', this.onKey, this);
     });
     this.refresh();
+  }
+
+  // ---------- Control ----------
+  // Cruceta o stick: moverse · A: aceptar · B o START: continuar el juego.
+  // (Cambiar teclas es solo para el teclado: los botones del control son fijos.)
+  update() {
+    this.pad.update();
+    if (this.waitingFor) {
+      if (this.pad.justPressed(PAD.B)) this.stopWaiting('Cambio cancelado.');
+      return;
+    }
+    if (this.pad.justPressed('menu-up')) this.move(-1);
+    else if (this.pad.justPressed('menu-down')) this.move(1);
+    else if (this.pad.justPressed(PAD.A)) this.activate();
+    else if (this.pad.justPressed(PAD.B) || this.pad.justPressed(PAD.START)) this.resume();
   }
 
   // ---------- Teclado ----------

@@ -1,15 +1,21 @@
 import Phaser from 'phaser';
+import { PAD, PadButtons } from '../input/gamepad';
 import { FONT, REG } from '../constants';
 import { THEME } from '../theme';
 import { addBackdrop } from '../ui/backdrop';
 import { getHighScore, saveHighScore } from '../utils/highScore';
 
 export class GameOverScene extends Phaser.Scene {
+  private pad!: PadButtons;
+  private padReady = false;
+
   constructor() {
     super('GameOverScene');
   }
 
   create() {
+    this.pad = new PadButtons(this);
+    this.padReady = false;
     const { width, height } = this.scale;
     const c = THEME.colors;
     const t = THEME.texts;
@@ -63,6 +69,16 @@ export class GameOverScene extends Phaser.Scene {
     // Pequeña espera para que no se salte la pantalla si traías ENTER presionado
     this.time.delayedCall(600, () => {
       this.input.keyboard!.once('keydown-ENTER', () => this.scene.start('MenuScene'));
+      this.padReady = true;
     });
+  }
+
+  // Control: A o START para volver al menú
+  update() {
+    this.pad.update();
+    if (this.padReady && (this.pad.justPressed(PAD.A) || this.pad.justPressed(PAD.START))) {
+      this.padReady = false;
+      this.scene.start('MenuScene');
+    }
   }
 }

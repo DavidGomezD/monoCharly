@@ -86,7 +86,7 @@ export const THEME = {
       charly2: '¡Mi defensa!',
       charly3: 'Ahora sí... ¡van a ver!',
       fight: '¡A PELEAR!',
-      skip: 'ENTER: saltar'
+      skip: 'ENTER / A: saltar'
     },
     ending: {
       doberman: 'Auuu... ¡retirada, muchachos!',
@@ -97,9 +97,9 @@ export const THEME = {
       thanks: '¡Gracias por jugar!',
       score: 'PUNTOS',
       record: '¡NUEVO RÉCORD!',
-      again: 'ENTER: seguir jugando (vuelta 2)',
-      menu: 'ESC: menú',
-      skip: 'ENTER: saltar'
+      again: 'ENTER / A: seguir jugando (vuelta 2)',
+      menu: 'ESC / B: menú',
+      skip: 'ENTER / A: saltar'
     }
   }
 } as const;

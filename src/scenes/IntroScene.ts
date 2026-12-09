@@ -1,4 +1,5 @@
 import Phaser from 'phaser';
+import { PAD, PadButtons } from '../input/gamepad';
 import { animKey } from '../assets';
 import { FONT } from '../constants';
 import { THEME } from '../theme';
@@ -30,6 +31,7 @@ const CAR_STOP_X = 360;     // dónde se estaciona el carro
 export class IntroScene extends CutsceneScene {
   private finished = false;
   private dogs: Phaser.GameObjects.Sprite[] = [];
+  private pad!: PadButtons;
 
   constructor() {
     super('IntroScene');
@@ -39,6 +41,7 @@ export class IntroScene extends CutsceneScene {
     const { width } = this.scale;
     this.finished = false;
     this.dogs = [];
+    this.pad = new PadButtons(this);
 
     // Escenario: el callejón y el piso
     addAlleyBackground(this);
@@ -235,6 +238,12 @@ export class IntroScene extends CutsceneScene {
   }
 
   // ======================= FIN =======================
+
+  // Control: A, B o START saltan la introducción
+  update() {
+    this.pad.update();
+    if (this.pad.justPressed(PAD.A) || this.pad.justPressed(PAD.B) || this.pad.justPressed(PAD.START)) this.finish();
+  }
 
   // Pasa al juego (al terminar la historia o al saltarla)
   private finish() {
