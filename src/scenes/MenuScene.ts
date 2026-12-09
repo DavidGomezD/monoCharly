@@ -107,6 +107,7 @@ export class MenuScene extends Phaser.Scene {
     this.registry.set(REG.SCORE, 0);
     this.registry.set(REG.LIVES, START_LIVES);
     this.registry.set(REG.LEVEL, 1);
+    this.registry.set(REG.SODAS, 0);
     this.scene.start('IntroScene'); // la historia; al terminar (o al saltarla) empieza GameScene
   }
 }

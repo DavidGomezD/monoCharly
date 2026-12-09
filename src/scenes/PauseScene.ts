@@ -61,12 +61,21 @@ export class PauseScene extends Phaser.Scene {
       .setOrigin(0.5);
 
     this.add
-      .text(width / 2, 222, 'CONTROLES', { fontFamily: FONT, fontSize: '22px', color: c.accent })
+      .text(width / 2, 200, 'CONTROLES', { fontFamily: FONT, fontSize: '22px', color: c.accent })
       .setOrigin(0.5);
 
-    // Posición (y) de cada opción:
-    //   Continuar · (título CONTROLES) · 4 acciones · Música · Restablecer · Salir al menú
-    const ys = [150, 265, 305, 345, 385, 435, 485, 535];
+    // Posición (y) de cada opción, calculada para que quepan las acciones que haya:
+    //   Continuar · (título CONTROLES) · acciones · Música · Restablecer · Salir al menú
+    const ACTION_TOP = 240;
+    const ACTION_STEP = 36;
+    const afterActions = ACTION_TOP + ACTIONS.length * ACTION_STEP + 12;
+    const ys = [
+      140,
+      ...ACTIONS.map((_, i) => ACTION_TOP + i * ACTION_STEP),
+      afterActions,
+      afterActions + 42,
+      afterActions + 84
+    ];
     this.items.forEach((item, i) => {
       const text = this.add
         .text(width / 2, ys[i], '', { fontFamily: FONT, fontSize: '24px', color: c.text })

@@ -38,6 +38,8 @@ export class Player extends Phaser.Physics.Arcade.Sprite {
   // Una tecla por ACCIÓN (izquierda, derecha, saltar, lanzar). Cuál tecla es
   // cada una lo decide la configuración de controles (src/input/controls.ts).
   private keys: Record<Action, Phaser.Input.Keyboard.Key>;
+  // Multiplicador de velocidad al caminar (el refresco lo sube un rato)
+  speedBoost = 1;
   private facing: 1 | -1 = 1;  // 1 = derecha, -1 = izquierda
   private nextShotAt = 0;      // momento (ms) en que se puede volver a disparar
   private invulnerableUntil = 0;
@@ -112,15 +114,21 @@ export class Player extends Phaser.Physics.Arcade.Sprite {
     this.checkLanding();
   }
 
+  // ¿Se acaba de presionar la tecla de esta acción? (una vez por pulsación)
+  justPressed(action: Action) {
+    return Phaser.Input.Keyboard.JustDown(this.keys[action]);
+  }
+
   // ---------- Comportamientos ----------
 
   private handleMovement() {
+    const speed = Player.SPEED * this.speedBoost;
     if (this.keys.left.isDown) {
-      this.setVelocityX(-Player.SPEED);
+      this.setVelocityX(-speed);
       this.setFlipX(true);
       this.facing = -1;
     } else if (this.keys.right.isDown) {
-      this.setVelocityX(Player.SPEED);
+      this.setVelocityX(speed);
       this.setFlipX(false);
       this.facing = 1;
     } else {
@@ -237,6 +245,7 @@ export class Player extends Phaser.Physics.Arcade.Sprite {
       : this.body.velocity.x !== 0 ? 'walk'
       : 'idle';
     playIfExists(this, animKey(Player.TEXTURE, anim));
+    this.anims.timeScale = anim === 'walk' ? this.speedBoost : 1; // con refresco, las patitas van más rápido
   }
 
   // ---------- Squash & stretch ----------

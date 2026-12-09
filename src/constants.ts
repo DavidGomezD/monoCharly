@@ -29,7 +29,8 @@ export const POINTS = {
 export const REG = {
   SCORE: 'score',
   LIVES: 'lives',
-  LEVEL: 'level'
+  LEVEL: 'level',
+  SODAS: 'sodas'   // refrescos guardados (se conservan entre niveles)
 } as const;
 
 export const FONT = 'monospace';

@@ -9,13 +9,14 @@ import Phaser from 'phaser';
 //
 // La configuración se guarda en localStorage (como el récord): sobrevive al recargar.
 
-export type Action = 'left' | 'right' | 'jump' | 'shoot';
+export type Action = 'left' | 'right' | 'jump' | 'shoot' | 'boost';
 
 export const ACTIONS: { id: Action; label: string }[] = [
   { id: 'left', label: 'Izquierda' },
   { id: 'right', label: 'Derecha' },
   { id: 'jump', label: 'Saltar' },
-  { id: 'shoot', label: 'Lanzar lodo / patear' }
+  { id: 'shoot', label: 'Lanzar lodo / patear' },
+  { id: 'boost', label: 'Tomar refresco' }
 ];
 
 const K = Phaser.Input.Keyboard.KeyCodes;
@@ -24,7 +25,8 @@ export const DEFAULT_BINDINGS: Record<Action, number> = {
   left: K.LEFT,
   right: K.RIGHT,
   jump: K.UP,
-  shoot: K.Z
+  shoot: K.Z,
+  boost: K.Q
 };
 
 // Pausa: fijas, no configurables (así nunca te quedas sin poder abrir el menú)

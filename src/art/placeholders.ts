@@ -32,6 +32,7 @@ export function generateMissingTextures(scene: Phaser.Scene) {
   make('platform', 24, 24, drawPlatformTile);
   make('life-icon', 16, 16, drawLifeIcon);
   make('cookie', 18, 18, drawCookie);
+  make('soda', 12, 22, drawSoda);
   make('boss-doberman', 96, 80, drawDoberman);
   make('boss-spike', 18, 8, drawSpike);
   make('boss-wave', 40, 20, drawWave);
@@ -259,6 +260,15 @@ function drawWave(g: Phaser.GameObjects.Graphics) {
   g.fillStyle(0x8a6a48, 0.9).fillEllipse(20, 14, 40, 12);
   g.fillStyle(0xb89a72, 0.9).fillEllipse(26, 9, 20, 10);
   g.fillEllipse(12, 11, 14, 8);
+}
+
+// ---------- Refresco (12x22): botella de vidrio naranja con corcholata ----------
+function drawSoda(g: Phaser.GameObjects.Graphics) {
+  g.fillStyle(0x2a1408).fillRect(3, 0, 6, 3);           // corcholata
+  g.fillStyle(0x3a1e0c).fillRect(3, 3, 6, 5).fillRoundedRect(0, 7, 12, 15, 3); // contorno
+  g.fillStyle(0xff8a1f).fillRect(4, 3, 4, 5).fillRoundedRect(1, 8, 10, 13, 2); // refresco naranja
+  g.fillStyle(0xffffff).fillRect(1, 12, 10, 4);          // etiqueta
+  g.fillStyle(0xffd27a).fillRect(2, 9, 2, 10);           // brillo del vidrio
 }
 
 // ---------- Galleta de premio (18x18) ----------

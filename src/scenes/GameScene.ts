@@ -8,6 +8,7 @@ import { pickSafeSpawn } from '../systems/safeSpawn';
 import { Hud } from '../ui/Hud';
 import { addAlleyBackground } from '../art/alleyBackground';
 import { Cookies } from '../objects/Cookies';
+import { Sodas } from '../objects/Sodas';
 import { Hunter } from '../objects/Hunter';
 import { Boss } from '../objects/Boss';
 import { BossBar } from '../ui/BossBar';
@@ -39,6 +40,7 @@ export class GameScene extends Phaser.Scene {
   private hud!: Hud;
   private effects!: Effects;
   private cookies!: Cookies;
+  private sodas!: Sodas;
   // Temporizador: al llegar a 0 sale el chihuahua que persigue al mono
   static readonly LEVEL_TIME = 60000;
   private hurryAt = 0;
@@ -77,6 +79,7 @@ export class GameScene extends Phaser.Scene {
       this.registry.set(REG.SCORE, 0);
       this.registry.set(REG.LIVES, START_LIVES);
       this.registry.set(REG.LEVEL, 1);
+      this.registry.set(REG.SODAS, 0);
     }
 
     this.highScore = getHighScore();
@@ -111,6 +114,8 @@ export class GameScene extends Phaser.Scene {
     this.setupCollisions();
 
     this.hud = new Hud(this, () => this.openPause());
+    // Refrescos (power-up): su indicador va en el HUD, por eso se crea después
+    this.sodas = new Sodas(this, platforms, this.player, (points) => this.addScore(points));
     // Nivel de jefe (tiene que ir después del HUD: le quita el temporizador)
     if (this.level.data.boss) this.createBoss(platforms);
     this.refreshHud();
@@ -127,6 +132,7 @@ export class GameScene extends Phaser.Scene {
     const now = this.gameTime;
     this.player.update(now);
     this.cookies.update(now);
+    this.sodas.update(now);
     this.updateTimer(now, delta);
     this.boss?.update(now);
     for (const obj of this.enemies.getChildren()) (obj as Enemy).update(now, this.player);
@@ -148,6 +154,7 @@ export class GameScene extends Phaser.Scene {
     const onResume = () => {
       keyboard.resetKeys();
       this.player.reloadControls();
+      this.sodas.refresh(); // por si cambió la tecla del refresco
       duckMusic(this, false); // volumen normal al volver
     };
     this.events.on(Phaser.Scenes.Events.RESUME, onResume);
@@ -363,7 +370,10 @@ export class GameScene extends Phaser.Scene {
     if (!victim.isAlive) return;
     victim.defeat(true);
     ball.combo += 1;
-    this.cookies.drop(victim.x, victim.y - 10, ball.combo, this.gameTime);
+    // Combo de 2+: puede soltar un refresco; si no, galleta
+    if (!this.sodas.tryDrop(victim.x, victim.y - 10, ball, ball.combo, this.gameTime)) {
+      this.cookies.drop(victim.x, victim.y - 10, ball.combo, this.gameTime);
+    }
   }
 
   // Patada: el jugador presionó Z. Si tiene una bola de lodo pegada enfrente
