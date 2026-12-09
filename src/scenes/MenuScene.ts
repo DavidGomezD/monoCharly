@@ -1,7 +1,7 @@
 import { EMPTY_INVENTORY } from '../objects/PowerUps';
 import Phaser from 'phaser';
 import { PAD, PadButtons } from '../input/gamepad';
-import { FONT, REG, START_LIVES } from '../constants';
+import { FONT, FONT_TITLE, REG, START_LIVES } from '../constants';
 import { THEME } from '../theme';
 import { addBackdrop } from '../ui/backdrop';
 import { getHighScore } from '../utils/highScore';
@@ -32,8 +32,8 @@ export class MenuScene extends Phaser.Scene {
 
     this.add
       .text(width / 2, height * 0.26, THEME.title, {
-        fontFamily: FONT,
-        fontSize: '72px',
+        fontFamily: FONT_TITLE, // fuente arcade para el logo
+        fontSize: '60px',
         color: c.soft,
         stroke: '#3a1d0a',
         strokeThickness: 10

@@ -33,7 +33,13 @@ export const REG = {
   ITEMS: 'items'   // consumibles guardados { soda, fish, gum } (se conservan entre niveles)
 } as const;
 
-export const FONT = 'monospace';
+// TIPOGRAFÍA (fuentes pixel con licencia libre OFL, instaladas con npm en
+// @fontsource y empacadas dentro del juego: funcionan sin internet y en la APK).
+//   FONT        → todo el texto (menús, HUD, diálogos): Pixelify Sans, legible y pixelada
+//   FONT_TITLE  → títulos grandes (logo del menú, "PAUSA", etc.): Press Start 2P, arcade
+// Si la fuente no carga, se usa monospace como respaldo.
+export const FONT = '"Pixelify Sans", monospace';
+export const FONT_TITLE = '"Press Start 2P", monospace';
 
 // Tamaño de las CAJAS DE COLISIÓN (px). No dependen del dibujo: si mañana
 // el sprite real mide 48x48, la física sigue usando estas medidas

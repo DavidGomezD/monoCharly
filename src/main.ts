@@ -9,6 +9,11 @@ import { GameOverScene } from './scenes/GameOverScene';
 import { ScoresScene } from './scenes/ScoresScene';
 import { PauseScene } from './scenes/PauseScene';
 import { connectTouchConsole, isTouchConsole, mountTouchConsole } from './mobile/touchConsole';
+// Fuentes pixel (ver FONT / FONT_TITLE en constants.ts). Vite copia los archivos
+// de la fuente al build, así que no dependen de internet.
+import '@fontsource/pixelify-sans/400.css';
+import '@fontsource/pixelify-sans/700.css';
+import '@fontsource/press-start-2p/400.css';
 
 // Celular / tableta: armar la consola retro ANTES de crear el juego,
 // para que Phaser se monte ya dentro de su pantalla.
@@ -45,5 +50,22 @@ const config: Phaser.Types.Core.GameConfig = {
   scene: [BootScene, MenuScene, IntroScene, GameScene, EndingScene, GameOverScene, ScoresScene, PauseScene]
 };
 
-const game = new Phaser.Game(config);
-if (touch) connectTouchConsole(game); // contadores de consumibles en los botones
+// Phaser dibuja el texto en un canvas UNA vez: si la fuente aún no se descargó,
+// el texto sale con la fuente de respaldo y se queda así. Por eso esperamos a que
+// las fuentes estén listas antes de crear el juego (tarda milisegundos).
+async function loadFonts() {
+  try {
+    await Promise.all([
+      document.fonts.load('16px "Pixelify Sans"'),
+      document.fonts.load('bold 16px "Pixelify Sans"'),
+      document.fonts.load('16px "Press Start 2P"')
+    ]);
+  } catch {
+    // si algo falla, el juego arranca igual con la fuente de respaldo
+  }
+}
+
+loadFonts().then(() => {
+  const game = new Phaser.Game(config);
+  if (touch) connectTouchConsole(game); // contadores de consumibles en los botones
+});
