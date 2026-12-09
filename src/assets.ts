@@ -139,8 +139,14 @@ export const IMAGES: ImageAsset[] = [
   { key: 'background', file: 'assets/backgrounds/alley.png', enabled: true },   // 1152x648, ventanas apagadas (docs/arte/fondo-original.jpg)
   { key: 'boss-spike', file: 'assets/sprites/boss-spike.png', enabled: true },   // 24x14 púa del collar, apunta a la derecha (docs/arte/puas-polvo-original.jpg)
   { key: 'boss-wave', file: 'assets/sprites/boss-wave.png', enabled: true },     // 52x24 onda de polvo del salto, corre a la derecha
-  { key: 'soda', file: 'assets/sprites/soda.png', enabled: false },             // 12x22 refresco (power-up de velocidad)
-  { key: 'cookie', file: 'assets/sprites/cookie.png', enabled: false },         // 18x18 galleta de premio
+  // Consumibles (src/objects/PowerUps.ts)
+  // (arte: docs/arte/consumibles-original.jpg)
+  { key: 'item-soda', file: 'assets/sprites/item-soda.png', enabled: true },        // 9x24 refresco: velocidad [Q]
+  { key: 'item-fish', file: 'assets/sprites/item-fish.png', enabled: true },        // 25x14 pescado: escudo de olor [W]
+  { key: 'item-gum', file: 'assets/sprites/item-gum.png', enabled: true },          // 18x14 chicle: pega a los perros [E]
+  { key: 'item-chicken', file: 'assets/sprites/item-chicken.png', enabled: true },  // 22x17 pierna de pollo: +1 vida
+  { key: 'gum-blob', file: 'assets/sprites/gum-blob.png', enabled: true },          // 29x14 chicle pegado bajo un perro
+  { key: 'cookie', file: 'assets/sprites/cookie.png', enabled: true },          // 18x18 galleta de premio
   { key: 'background-lit', file: 'assets/backgrounds/alley-lit.png', enabled: true }, // la misma con ventanas prendidas (src/art/alleyBackground.ts)
   { key: 'life-icon', file: 'assets/sprites/life-icon.png', enabled: true },    // 16x16 cara de mono (de la hoja del mono)
   // Introducción: el carrito de Charly (mirando a la derecha, ventana transparente)

@@ -30,7 +30,7 @@ export const REG = {
   SCORE: 'score',
   LIVES: 'lives',
   LEVEL: 'level',
-  SODAS: 'sodas'   // refrescos guardados (se conservan entre niveles)
+  ITEMS: 'items'   // consumibles guardados { soda, fish, gum } (se conservan entre niveles)
 } as const;
 
 export const FONT = 'monospace';

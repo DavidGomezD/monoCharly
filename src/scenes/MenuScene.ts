@@ -1,3 +1,4 @@
+import { EMPTY_INVENTORY } from '../objects/PowerUps';
 import Phaser from 'phaser';
 import { FONT, REG, START_LIVES } from '../constants';
 import { THEME } from '../theme';
@@ -55,10 +56,12 @@ export class MenuScene extends Phaser.Scene {
     this.tweens.add({ targets: press, alpha: 0.2, duration: 500, yoyo: true, repeat: -1 });
 
     this.add
-      .text(width / 2, height * 0.8, controlsSummary(), { // refleja los controles configurados
+      .text(width / 2, height * 0.79, controlsSummary(), { // refleja los controles configurados
         fontFamily: FONT,
         fontSize: '18px',
-        color: c.text
+        color: c.text,
+        align: 'center',
+        lineSpacing: 6
       })
       .setOrigin(0.5);
 
@@ -107,7 +110,7 @@ export class MenuScene extends Phaser.Scene {
     this.registry.set(REG.SCORE, 0);
     this.registry.set(REG.LIVES, START_LIVES);
     this.registry.set(REG.LEVEL, 1);
-    this.registry.set(REG.SODAS, 0);
+    this.registry.set(REG.ITEMS, { ...EMPTY_INVENTORY });
     this.scene.start('IntroScene'); // la historia; al terminar (o al saltarla) empieza GameScene
   }
 }

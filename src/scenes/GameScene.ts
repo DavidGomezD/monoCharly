@@ -8,7 +8,7 @@ import { pickSafeSpawn } from '../systems/safeSpawn';
 import { Hud } from '../ui/Hud';
 import { addAlleyBackground } from '../art/alleyBackground';
 import { Cookies } from '../objects/Cookies';
-import { Sodas } from '../objects/Sodas';
+import { EMPTY_INVENTORY, PowerUps } from '../objects/PowerUps';
 import { Hunter } from '../objects/Hunter';
 import { Boss } from '../objects/Boss';
 import { BossBar } from '../ui/BossBar';
@@ -40,7 +40,7 @@ export class GameScene extends Phaser.Scene {
   private hud!: Hud;
   private effects!: Effects;
   private cookies!: Cookies;
-  private sodas!: Sodas;
+  private powerUps!: PowerUps;
   // Temporizador: al llegar a 0 sale el chihuahua que persigue al mono
   static readonly LEVEL_TIME = 60000;
   private hurryAt = 0;
@@ -79,7 +79,7 @@ export class GameScene extends Phaser.Scene {
       this.registry.set(REG.SCORE, 0);
       this.registry.set(REG.LIVES, START_LIVES);
       this.registry.set(REG.LEVEL, 1);
-      this.registry.set(REG.SODAS, 0);
+      this.registry.set(REG.ITEMS, { ...EMPTY_INVENTORY });
     }
 
     this.highScore = getHighScore();
@@ -114,8 +114,12 @@ export class GameScene extends Phaser.Scene {
     this.setupCollisions();
 
     this.hud = new Hud(this, () => this.openPause());
-    // Refrescos (power-up): su indicador va en el HUD, por eso se crea después
-    this.sodas = new Sodas(this, platforms, this.player, (points) => this.addScore(points));
+    // Consumibles (refresco, pescado, chicle, pollo): su indicador va en el HUD, por eso se crean después
+    this.powerUps = new PowerUps(this, platforms, this.player, {
+      addScore: (points) => this.addScore(points),
+      addLife: () => this.addLife(),
+      stickDogs: (ms) => this.stickDogs(ms)
+    });
     // Nivel de jefe (tiene que ir después del HUD: le quita el temporizador)
     if (this.level.data.boss) this.createBoss(platforms);
     this.refreshHud();
@@ -132,7 +136,7 @@ export class GameScene extends Phaser.Scene {
     const now = this.gameTime;
     this.player.update(now);
     this.cookies.update(now);
-    this.sodas.update(now);
+    this.powerUps.update(now);
     this.updateTimer(now, delta);
     this.boss?.update(now);
     for (const obj of this.enemies.getChildren()) (obj as Enemy).update(now, this.player);
@@ -154,7 +158,7 @@ export class GameScene extends Phaser.Scene {
     const onResume = () => {
       keyboard.resetKeys();
       this.player.reloadControls();
-      this.sodas.refresh(); // por si cambió la tecla del refresco
+      this.powerUps.refreshHud(); // por si cambiaron las teclas de los consumibles
       duckMusic(this, false); // volumen normal al volver
     };
     this.events.on(Phaser.Scenes.Events.RESUME, onResume);
@@ -219,7 +223,13 @@ export class GameScene extends Phaser.Scene {
     //    Con algo de lodo es inofensivo; la bola de lodo se maneja arriba.
     this.physics.add.overlap(this.player, this.enemies, (_playerObj, enemyObj) => {
       const time = this.gameTime;
-      if (!(enemyObj as Enemy).isHarmful) return;
+      const enemy = enemyObj as Enemy;
+      if (!enemy.isHarmful) return;
+      // Con pescado: el aroma lo manda volando
+      if (this.powerUps.shieldActive) {
+        enemy.blowAway(enemy.x < this.player.x ? -1 : 1);
+        return;
+      }
       if (this.gameOver || this.player.isInvulnerable(time)) return;
       this.cameras.main.shake(150, 0.01);
       this.loseLife(time);
@@ -284,7 +294,7 @@ export class GameScene extends Phaser.Scene {
       this.cameras.main.shake(150, 0.01);
       this.loseLife(time);
     };
-    this.physics.add.overlap(this.player, boss, () => boss.isHarmful && hurtPlayer());
+    this.physics.add.overlap(this.player, boss, () => boss.isHarmful && !this.powerUps.shieldActive && hurtPlayer());
     this.physics.add.overlap(this.player, boss.spikes, (_p, s) => {
       (s as Phaser.GameObjects.GameObject).destroy();
       hurtPlayer();
@@ -359,6 +369,10 @@ export class GameScene extends Phaser.Scene {
     this.hunter = new Hunter(this, x, 60, this.player);
     this.physics.add.overlap(this.player, this.hunter, () => {
       const time = this.gameTime;
+      if (this.powerUps.shieldActive) {
+        this.hunter?.repel(time, this.player.x); // inmune al lodo, pero no al olor a pescado
+        return;
+      }
       if (this.gameOver || this.levelDone || this.player.isInvulnerable(time)) return;
       this.cameras.main.shake(150, 0.01);
       this.loseLife(time);
@@ -370,8 +384,8 @@ export class GameScene extends Phaser.Scene {
     if (!victim.isAlive) return;
     victim.defeat(true);
     ball.combo += 1;
-    // Combo de 2+: puede soltar un refresco; si no, galleta
-    if (!this.sodas.tryDrop(victim.x, victim.y - 10, ball, ball.combo, this.gameTime)) {
+    // Combo de 2+: puede soltar un consumible; si no, galleta
+    if (!this.powerUps.tryDrop(victim.x, victim.y - 10, ball, ball.combo, this.gameTime)) {
       this.cookies.drop(victim.x, victim.y - 10, ball.combo, this.gameTime);
     }
   }
@@ -409,6 +423,27 @@ export class GameScene extends Phaser.Scene {
   private addScore(points: number) {
     this.registry.inc(REG.SCORE, points); // inc = sumar a un valor del registry
     this.refreshHud();
+  }
+
+  static readonly MAX_LIVES = 6;
+
+  // Pierna de pollo: +1 vida (hasta el máximo; si no cabe, PowerUps da puntos)
+  private addLife(): boolean {
+    if ((this.registry.get(REG.LIVES) as number) >= GameScene.MAX_LIVES) return false;
+    this.registry.inc(REG.LIVES, 1);
+    this.refreshHud();
+    return true;
+  }
+
+  // Chicle: pega a todos los perros que caminan (y al chihuahua del tiempo)
+  private stickDogs(ms: number): number {
+    let count = 0;
+    for (const obj of this.enemies.getChildren()) if ((obj as Enemy).stick(this.gameTime, ms)) count++;
+    if (this.hunter?.active) {
+      this.hunter.stick(this.gameTime, ms);
+      count++;
+    }
+    return count;
   }
 
   private loseLife(time: number) {

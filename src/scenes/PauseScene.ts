@@ -67,7 +67,7 @@ export class PauseScene extends Phaser.Scene {
     // Posición (y) de cada opción, calculada para que quepan las acciones que haya:
     //   Continuar · (título CONTROLES) · acciones · Música · Restablecer · Salir al menú
     const ACTION_TOP = 240;
-    const ACTION_STEP = 36;
+    const ACTION_STEP = ACTIONS.length > 5 ? 32 : 36;
     const afterActions = ACTION_TOP + ACTIONS.length * ACTION_STEP + 12;
     const ys = [
       140,

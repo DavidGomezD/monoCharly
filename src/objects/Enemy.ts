@@ -56,7 +56,9 @@ export class Enemy extends Phaser.Physics.Arcade.Sprite {
   private edgeDecisionDone = false;
   private pushDir: 1 | -1 = 1;
   private pushedUntil = 0;
-  private angryUntil = 0;   // mientras time < angryUntil, corre y se pone rojo
+  private angryUntil = 0;
+  private stuckUntil = 0;   // chicle: inmóvil hasta este momento
+  private gumBlob?: Phaser.GameObjects.Image;   // mientras time < angryUntil, corre y se pone rojo
   private tintedAngry = false;
   // Multiplicador de velocidad al caminar (vuelta 2, 3...). Se recibe en el
   // constructor como una "prop": las constantes estáticas no cambian.
@@ -105,6 +107,15 @@ export class Enemy extends Phaser.Physics.Arcade.Sprite {
 
   // =============== WALK ===============
   private updateWalk(time: number, target?: Phaser.Physics.Arcade.Sprite) {
+    // Pegado con chicle: no se mueve (pero el lodo sí le pega)
+    if (time < this.stuckUntil) {
+      this.setVelocityX(0);
+      this.anims.pause();
+      this.gumBlob?.setPosition(this.x, this.body.bottom - 6);
+      return;
+    }
+    if (this.gumBlob) this.unstick();
+
     if (this.nextDecisionAt < 0) this.nextDecisionAt = time + Phaser.Math.Between(1500, 3000);
     // El lodo se seca y se cae poco a poco si dejan de dispararle
     if (this.mud > 0 && time - this.lastHitAt > Enemy.MELT_DELAY && time >= this.nextMeltAt) {
@@ -235,6 +246,7 @@ export class Enemy extends Phaser.Physics.Arcade.Sprite {
   defeat(byBall = false) {
     if (this.state === 'dead') return;
     const wasRolling = this.state === 'rolling';
+    this.unstick();
     this.state = 'dead';
 
     // Todo GameObject es un EventEmitter: avisamos a quien escuche (la escena)
@@ -260,9 +272,50 @@ export class Enemy extends Phaser.Physics.Arcade.Sprite {
     });
   }
 
+  // Chicle: queda pegado al piso unos segundos (solo si está caminando)
+  stick(time: number, ms: number): boolean {
+    if (this.state !== 'walk') return false;
+    this.stuckUntil = time + ms;
+    this.angryUntil = 0;
+    if (!this.gumBlob) {
+      this.gumBlob = this.scene.add.image(this.x, this.body.bottom - 6, 'gum-blob').setDepth(this.depth + 1);
+      this.scene.tweens.add({ targets: this.gumBlob, scale: { from: 0.2, to: 1 }, duration: 200, ease: 'Back.easeOut' });
+    }
+    return true;
+  }
+
+  private unstick() {
+    this.stuckUntil = 0;
+    this.anims.resume();
+    this.gumBlob?.destroy();
+    this.gumBlob = undefined;
+  }
+
+  // Pescado: el aroma lo manda volando lejos (cuenta como derrotado)
+  blowAway(direction: 1 | -1) {
+    if (this.state === 'dead') return;
+    this.unstick();
+    this.state = 'dead';
+    this.emit('defeated', true);
+    this.disableBody(false, false);
+    this.anims.stop();
+    this.clearTint();
+    this.scene.tweens.add({
+      targets: this,
+      x: this.x + direction * 420,
+      y: this.y - 260,
+      angle: direction * 900,
+      alpha: 0,
+      duration: 800,
+      ease: 'Quad.easeOut',
+      onComplete: () => this.destroy()
+    });
+  }
+
   // =============== AYUDANTES ===============
 
   private freeze(time: number) {
+    this.unstick();
     this.state = 'frozen';
     this.angryUntil = 0;
     this.setAngryLook(false);

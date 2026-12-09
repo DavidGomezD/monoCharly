@@ -32,7 +32,11 @@ export function generateMissingTextures(scene: Phaser.Scene) {
   make('platform', 24, 24, drawPlatformTile);
   make('life-icon', 16, 16, drawLifeIcon);
   make('cookie', 18, 18, drawCookie);
-  make('soda', 12, 22, drawSoda);
+  make('item-soda', 12, 22, drawSoda);
+  make('item-fish', 22, 12, drawFish);
+  make('item-gum', 14, 14, drawGum);
+  make('item-chicken', 20, 16, drawChicken);
+  make('gum-blob', 30, 12, drawGumBlob);
   make('boss-doberman', 96, 80, drawDoberman);
   make('boss-spike', 18, 8, drawSpike);
   make('boss-wave', 40, 20, drawWave);
@@ -269,6 +273,33 @@ function drawSoda(g: Phaser.GameObjects.Graphics) {
   g.fillStyle(0xff8a1f).fillRect(4, 3, 4, 5).fillRoundedRect(1, 8, 10, 13, 2); // refresco naranja
   g.fillStyle(0xffffff).fillRect(1, 12, 10, 4);          // etiqueta
   g.fillStyle(0xffd27a).fillRect(2, 9, 2, 10);           // brillo del vidrio
+}
+
+function drawFish(g: Phaser.GameObjects.Graphics) {
+  g.fillStyle(0x23364a).fillEllipse(10, 6, 20, 12).fillTriangle(16, 6, 22, 0, 22, 12); // contorno + cola
+  g.fillStyle(0x8fb8d8).fillEllipse(10, 6, 17, 9).fillTriangle(17, 6, 21, 2, 21, 10);  // cuerpo azul plata
+  g.fillStyle(0xd8ecff).fillEllipse(9, 8, 12, 3);                                         // panza
+  g.fillStyle(0x000000).fillRect(4, 4, 2, 2);                                             // ojo
+}
+
+function drawGum(g: Phaser.GameObjects.Graphics) {
+  g.fillStyle(0x7a1f5c).fillRoundedRect(0, 2, 14, 10, 3);  // contorno
+  g.fillStyle(0xff7ad9).fillRoundedRect(1, 3, 12, 8, 2);   // chicle rosa en cuadrito
+  g.fillStyle(0xffffff).fillRect(3, 5, 8, 2);              // envoltura
+}
+
+function drawChicken(g: Phaser.GameObjects.Graphics) {
+  g.fillStyle(0x5a2a0a).fillEllipse(8, 8, 16, 14);         // contorno de la carne
+  g.fillStyle(0xd9822b).fillEllipse(8, 8, 14, 12);         // pollo dorado
+  g.fillStyle(0xffb347).fillEllipse(6, 6, 7, 5);           // brillo
+  g.fillStyle(0x5a2a0a).fillRect(13, 6, 6, 4);             // hueso (contorno)
+  g.fillStyle(0xfff3e0).fillRect(14, 7, 5, 2).fillCircle(19, 6, 2).fillCircle(19, 10, 2); // hueso
+}
+
+function drawGumBlob(g: Phaser.GameObjects.Graphics) {
+  g.fillStyle(0x7a1f5c).fillEllipse(15, 7, 30, 12);
+  g.fillStyle(0xff7ad9).fillEllipse(15, 6, 27, 9);
+  g.fillStyle(0xffc2ec).fillEllipse(10, 4, 8, 3);
 }
 
 // ---------- Galleta de premio (18x18) ----------

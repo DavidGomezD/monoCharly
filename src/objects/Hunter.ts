@@ -24,6 +24,7 @@ export class Hunter extends Phaser.Physics.Arcade.Sprite {
   private speed = Hunter.START_SPEED;
   private nextBarkAt = 0;
   private leaving = false;
+  private stuckUntil = 0;
 
   constructor(scene: Phaser.Scene, x: number, y: number, target: Phaser.Physics.Arcade.Sprite) {
     super(scene, x, y, 'dog-chihuahua');
@@ -54,6 +55,10 @@ export class Hunter extends Phaser.Physics.Arcade.Sprite {
   update(time: number, delta: number) {
     if (!this.active) return;
     if (this.leaving) return;
+    if (time < this.stuckUntil) {
+      this.body.setVelocity(0, 0);
+      return;
+    }
 
     this.speed = Math.min(Hunter.MAX_SPEED, this.speed + (Hunter.SPEED_GAIN * delta) / 1000);
 
@@ -67,6 +72,20 @@ export class Hunter extends Phaser.Physics.Arcade.Sprite {
       this.bark();
       this.nextBarkAt = time + Phaser.Math.Between(700, 1300);
     }
+  }
+
+  // Chicle o rebote: se queda quieto un rato
+  stick(time: number, ms: number) {
+    this.stuckUntil = time + ms;
+  }
+
+  // Pescado: el aroma lo avienta hacia atrás y lo aturde un momento
+  repel(time: number, fromX: number) {
+    if (time < this.stuckUntil) return; // ya va de rebote
+    const dir = this.x < fromX ? -1 : 1;
+    this.stuckUntil = time + 900;
+    this.body.setVelocity(0, 0);
+    this.scene.tweens.add({ targets: this, x: this.x + dir * 160, y: this.y - 40, duration: 300, ease: 'Quad.easeOut' });
   }
 
   // Se va corriendo (nivel terminado): sale por arriba y desaparece
