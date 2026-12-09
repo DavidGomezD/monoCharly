@@ -1,5 +1,6 @@
 import Phaser from 'phaser';
 import { PAD, PadButtons } from '../input/gamepad';
+import { isTouchConsole } from '../mobile/touchConsole';
 import { FONT } from '../constants';
 import { THEME } from '../theme';
 import { addBackdrop } from '../ui/backdrop';
@@ -17,6 +18,8 @@ import {
 // Nombre: hasta 8 caracteres.
 //   Teclado: escribes directo; ←→ te mueves; BORRAR corrige; ENTER termina.
 //   Control: ↑↓ cambian la letra; ←→ te mueves; B borra; A termina.
+//   Móvil: tocas las casillas y se abre el teclado del celular (un <input> HTML
+//   invisible encima de las casillas). El stick también sirve, como con el control.
 
 export interface ScoresData {
   score?: number;
@@ -35,6 +38,7 @@ export class ScoresScene extends Phaser.Scene {
   private pad!: PadButtons;
   private ready = false;
   private layer!: Phaser.GameObjects.Container; // todo lo que se redibuja
+  private nameInput?: HTMLInputElement;         // solo en móvil, para el teclado del celular
 
   constructor() {
     super('ScoresScene');
@@ -66,7 +70,11 @@ export class ScoresScene extends Phaser.Scene {
     }
 
     this.input.keyboard!.on('keydown', this.onKey, this);
-    this.events.once(Phaser.Scenes.Events.SHUTDOWN, () => this.input.keyboard!.off('keydown', this.onKey, this));
+    this.events.once(Phaser.Scenes.Events.SHUTDOWN, () => {
+      this.input.keyboard!.off('keydown', this.onKey, this);
+      this.removeNameInput();
+    });
+    if (this.mode === 'entry' && isTouchConsole()) this.createNameInput();
     // Pequeña espera: que el ENTER/A con el que llegaste no cuente aquí
     this.time.delayedCall(400, () => (this.ready = true));
     this.draw();
@@ -75,6 +83,8 @@ export class ScoresScene extends Phaser.Scene {
   // ---------- entrada ----------
 
   private onKey(event: KeyboardEvent) {
+    // Si se está escribiendo con el teclado del celular, el <input> se encarga
+    if (this.nameInput && document.activeElement === this.nameInput) return;
     if (!this.ready || event.repeat) return;
     if (this.mode === 'table') {
       if (event.key === 'Enter' || event.key === 'Escape') this.leave();
@@ -130,6 +140,7 @@ export class ScoresScene extends Phaser.Scene {
   }
 
   private confirm() {
+    this.removeNameInput();
     const name = this.name.join('').trim() || '???';
     saveLastName(name === '???' ? '' : name);
     const entry: ScoreEntry = { name, score: this.score, level: this.level, date: new Date().toISOString() };
@@ -143,6 +154,57 @@ export class ScoresScene extends Phaser.Scene {
   private leave() {
     this.ready = false;
     this.scene.start('MenuScene');
+  }
+
+  // ---------- teclado del celular (móvil) ----------
+  // Phaser dibuja en un canvas y el canvas no puede abrir el teclado del celular.
+  // Truco: un <input> HTML transparente justo encima de las 8 casillas. Al tocarlo,
+  // Android abre su teclado; lo que escribes se copia a this.name y se redibuja.
+  // Las posiciones van en % porque #game mide lo mismo que el juego (16:9).
+  private createNameInput() {
+    const host = document.getElementById('game');
+    if (!host) return;
+    const input = document.createElement('input');
+    input.className = 'nombre-movil';
+    input.type = 'text';
+    input.maxLength = NAME_LENGTH;
+    input.value = this.name.join('').trimEnd();
+    input.autocomplete = 'off';
+    input.spellcheck = false;
+    input.enterKeyHint = 'done';
+    input.setAttribute('autocapitalize', 'characters');
+    input.setAttribute('autocorrect', 'off');
+    input.setAttribute('aria-label', THEME.texts.scores.enterName);
+
+    input.addEventListener('input', () => {
+      // Solo letras/caracteres permitidos, en mayúsculas, hasta 8
+      const clean = input.value
+        .toUpperCase()
+        .split('')
+        .filter((ch) => NAME_CHARS.includes(ch))
+        .join('')
+        .slice(0, NAME_LENGTH);
+      if (input.value !== clean) input.value = clean;
+      this.name = clean.padEnd(NAME_LENGTH, ' ').split('');
+      this.cursor = Math.min(clean.length, NAME_LENGTH - 1);
+      this.draw();
+    });
+    input.addEventListener('keydown', (e) => {
+      if (e.key === 'Enter') {
+        e.preventDefault();
+        this.confirm(); // "Listo" en el teclado del celular
+      }
+    });
+
+    host.append(input);
+    this.nameInput = input;
+  }
+
+  private removeNameInput() {
+    if (!this.nameInput) return;
+    this.nameInput.blur(); // cierra el teclado del celular
+    this.nameInput.remove();
+    this.nameInput = undefined;
   }
 
   // ---------- dibujo ----------
@@ -186,8 +248,13 @@ export class ScoresScene extends Phaser.Scene {
       this.text(x + box / 2, 300 + (box + 8) / 2, this.name[i] === ' ' ? '_' : this.name[i], 34, selected ? c.accent : c.text);
     }
 
-    this.text(width / 2, 430, t.keyboardHelp, 18, c.soft);
-    this.text(width / 2, 462, t.padHelp, 18, c.soft);
+    if (isTouchConsole()) {
+      this.text(width / 2, 430, t.touchHelp, 18, c.accent);
+      this.text(width / 2, 462, t.touchHelp2, 18, c.soft);
+    } else {
+      this.text(width / 2, 430, t.keyboardHelp, 18, c.soft);
+      this.text(width / 2, 462, t.padHelp, 18, c.soft);
+    }
   }
 
   private drawTable() {

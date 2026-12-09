@@ -8,6 +8,12 @@ import { EndingScene } from './scenes/EndingScene';
 import { GameOverScene } from './scenes/GameOverScene';
 import { ScoresScene } from './scenes/ScoresScene';
 import { PauseScene } from './scenes/PauseScene';
+import { connectTouchConsole, isTouchConsole, mountTouchConsole } from './mobile/touchConsole';
+
+// Celular / tableta: armar la consola retro ANTES de crear el juego,
+// para que Phaser se monte ya dentro de su pantalla.
+const touch = isTouchConsole();
+if (touch) mountTouchConsole();
 
 // Configuración general del juego.
 // Piensa en esto como el "App.tsx" de React: aquí se monta todo.
@@ -39,4 +45,5 @@ const config: Phaser.Types.Core.GameConfig = {
   scene: [BootScene, MenuScene, IntroScene, GameScene, EndingScene, GameOverScene, ScoresScene, PauseScene]
 };
 
-new Phaser.Game(config);
+const game = new Phaser.Game(config);
+if (touch) connectTouchConsole(game); // contadores de consumibles en los botones

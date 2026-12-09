@@ -1,6 +1,7 @@
 import Phaser from 'phaser';
 import { FONT } from '../constants';
 import { THEME } from '../theme';
+import { isTouchConsole } from '../mobile/touchConsole';
 
 // Lo que el HUD necesita para pintarse. Un objeto con nombre en vez de 5 números
 // sueltos: igual que las "props" de un componente de React (no importa el orden
@@ -49,9 +50,10 @@ export class Hud {
     this.livesLabel = label(16, 36, THEME.colors.soft).setText('LIVES');
     this.timeText = label(width / 2, 36).setOrigin(0.5, 0);
 
-    // Botón de pausa (también se pausa con P / ESC)
+    // Botón de pausa (también se pausa con P / ESC).
+    // En móvil no hace falta: la consola ya tiene el botón + (PAUSA).
     let lapRight = width - 16;
-    if (onPause) {
+    if (onPause && !isTouchConsole()) {
       const button = scene.add
         .text(width - 16, 36, '[ II PAUSA ]', {
           fontFamily: FONT, fontSize: '18px', color: THEME.colors.text,

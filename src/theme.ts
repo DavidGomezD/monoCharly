@@ -3,6 +3,14 @@
 // de i18n: las mecánicas no saben de colores ni de textos, solo leen de aquí.
 // Para cambiar de tema (otro personaje, otra ambientación) se toca este archivo
 // y el arte; la lógica de Player, Enemy y las escenas no cambia.
+//
+// Textos de CONTROLES: en celular/tableta no hay teclado, así que los que mencionan
+// teclas (ENTER, ESC...) se escriben con onTouch(escritorio, móvil). Son "getters":
+// se calculan al leerlos, así las escenas no tienen que saber en qué versión están.
+
+import { isTouchConsole } from './mobile/touchConsole';
+
+const onTouch = (desktop: string, touch: string) => (isTouchConsole() ? touch : desktop);
 
 export interface DogBreed {
   id: string;        // se usa en la clave de textura: 'dog-terrier'
@@ -63,6 +71,14 @@ export const THEME = {
 
   texts: {
     pressStart: 'Presiona ENTER para jugar',
+    // Versión móvil (consola táctil)
+    touch: {
+      pressStart: 'Presiona A o + para jugar',
+      controls: 'Stick: mover   A: saltar   B: lanzar lodo / patear   +: pausa\n' +
+        'Botones chicos de la derecha: refresco · pescado · chicle',
+      menuHint: '−: top 10',
+      music: 'Toca aquí: música'
+    },
     levelComplete: '¡CALLEJÓN LIMPIO!',
     hurry: '¡SE ACABÓ EL TIEMPO!',
     bossName: 'DÓBERMAN, JEFE DEL CALLEJÓN',
@@ -74,15 +90,17 @@ export const THEME = {
     gameOver: 'GAME OVER',
     gameOverSub: 'La jauría se quedó con el callejón',
     newRecord: '¡NUEVO RÉCORD!',
-    backToMenu: 'ENTER / A para continuar',
+    get backToMenu() { return onTouch('ENTER / A para continuar', 'A para continuar'); },
     scores: {
       title: 'MEJORES PUNTUACIONES',
       entered: '¡ENTRASTE AL TOP 10!',
       enterName: 'Escribe tu nombre',
       keyboardHelp: 'Teclado: escribe   ←→ moverte   BORRAR corregir   ENTER listo',
       padHelp: 'Control: ↑↓ letra   ←→ moverte   B borrar   A listo',
+      touchHelp: 'Toca las casillas para escribir con el teclado del celular',
+      touchHelp2: 'o usa el stick: ↑↓ letra   ←→ moverte   B borrar   A listo',
       empty: 'Todavía no hay puntuaciones. ¡Sé el primero!',
-      back: 'ENTER / A: volver al menú',
+      get back() { return onTouch('ENTER / A: volver al menú', 'A: volver al menú'); },
       menuHint: 'T / Y: top 10'
     },
     record: 'RÉCORD',
@@ -96,7 +114,7 @@ export const THEME = {
       charly2: '¡Mi defensa!',
       charly3: 'Ahora sí... ¡van a ver!',
       fight: '¡A PELEAR!',
-      skip: 'ENTER / A: saltar'
+      get skip() { return onTouch('ENTER / A: saltar', 'A: saltar'); }
     },
     ending: {
       doberman: 'Auuu... ¡retirada, muchachos!',
@@ -107,9 +125,9 @@ export const THEME = {
       thanks: '¡Gracias por jugar!',
       score: 'PUNTOS',
       record: '¡NUEVO RÉCORD!',
-      again: 'ENTER / A: seguir jugando (vuelta 2)',
-      menu: 'ESC / B: menú',
-      skip: 'ENTER / A: saltar'
+      get again() { return onTouch('ENTER / A: seguir jugando (vuelta 2)', 'A: seguir jugando (vuelta 2)'); },
+      get menu() { return onTouch('ESC / B: menú', 'B: menú'); },
+      get skip() { return onTouch('ENTER / A: saltar', 'A: saltar'); }
     }
   }
 } as const;

@@ -1,4 +1,5 @@
 import Phaser from 'phaser';
+import { touchDown } from '../mobile/touchConsole';
 
 // CONTROL (gamepad): Xbox, PlayStation o genérico, con el "mapeo estándar" del navegador.
 // Los números son la posición de cada botón en la Gamepad API (iguales en casi todos los controles).
@@ -76,10 +77,21 @@ export class PadButtons {
   private read(): Set<MenuInput> {
     const pad = getPad(this.scene);
     const pressed = new Set<MenuInput>();
-    if (!pad) return pressed;
-    for (const b of Object.values(PAD)) if (isPadButtonDown(pad, b)) pressed.add(b);
-    if (isPadButtonDown(pad, PAD.UP) || stickY(pad) < 0) pressed.add('menu-up');
-    if (isPadButtonDown(pad, PAD.DOWN) || stickY(pad) > 0) pressed.add('menu-down');
+    if (pad) {
+      for (const b of Object.values(PAD)) if (isPadButtonDown(pad, b)) pressed.add(b);
+      if (isPadButtonDown(pad, PAD.UP) || stickY(pad) < 0) pressed.add('menu-up');
+      if (isPadButtonDown(pad, PAD.DOWN) || stickY(pad) > 0) pressed.add('menu-down');
+    }
+    // Consola táctil: en los menús se comporta como un control más.
+    // SELECT hace lo que la Y (abrir el top 10 desde el menú).
+    if (touchDown('up')) pressed.add(PAD.UP).add('menu-up');
+    if (touchDown('down')) pressed.add(PAD.DOWN).add('menu-down');
+    if (touchDown('left')) pressed.add(PAD.LEFT);
+    if (touchDown('right')) pressed.add(PAD.RIGHT);
+    if (touchDown('a')) pressed.add(PAD.A);
+    if (touchDown('b')) pressed.add(PAD.B);
+    if (touchDown('start')) pressed.add(PAD.START);
+    if (touchDown('select')) pressed.add(PAD.Y);
     return pressed;
   }
 }

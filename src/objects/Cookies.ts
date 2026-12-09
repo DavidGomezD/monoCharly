@@ -2,6 +2,7 @@ import Phaser from 'phaser';
 import { FONT, POINTS } from '../constants';
 import { THEME } from '../theme';
 import { playSfx } from '../systems/sfx';
+import { addItemGlow, syncItemGlow } from '../systems/itemGlow';
 
 // Galletas de premio: las suelta cada perro arrollado por una bola.
 // Mientras más perros arrolle la MISMA bola (combo), más vale cada galleta:
@@ -61,20 +62,15 @@ export class Cookies {
       } else if (age > Cookies.LIFE - Cookies.BLINK_AT) {
         cookie.setVisible(Math.floor(age / 100) % 2 === 0); // parpadeo de "se va a ir"
       }
+      if (cookie.active) syncItemGlow(cookie); // el halo sigue a la galleta
     }
   }
 
   // ---------- brillo ----------
-  // FX de Phaser (solo WebGL; en Canvas preFX es null y simplemente no brilla):
-  //   - glow: un halo dorado alrededor
-  //   - shine: un destello que barre la galleta de lado a lado, en bucle
-  // Además "late": crece y se encoge suave para llamar la atención.
+  // Halo dorado (FX en laptop, halo ligero en móvil: ver systems/itemGlow.ts)
+  // y además "late": crece y se encoge suave para llamar la atención.
   private addShine(cookie: Phaser.Physics.Arcade.Sprite) {
-    if (cookie.preFX) {
-      cookie.preFX.setPadding(10); // espacio para que el halo no se corte en la orilla
-      cookie.preFX.addGlow(0xffd27a, 3, 0, false, 0.1, 10);
-      cookie.preFX.addShine(0.8, 0.35, 4);
-    }
+    addItemGlow(this.scene, cookie, 0xffd27a);
     this.scene.tweens.add({
       targets: cookie,
       scale: 1.15,

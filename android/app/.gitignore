@@ -1,2 +1,4 @@
 /build/*
 !/build/.npmkeep
+# Versiones firmadas (.aab / .apk release): no se suben a git
+/release

@@ -388,15 +388,14 @@ export class GameScene extends Phaser.Scene {
     });
   }
 
-  // Una bola rodando arrolla a un perro: cuenta para el combo y suelta una galleta
+  // Una bola rodando arrolla a un perro: cuenta para el combo y SIEMPRE suelta su galleta.
+  // Además puede soltar un consumible de premio extra (más probable en combos largos).
   private runOver(ball: Enemy, victim: Enemy) {
     if (!victim.isAlive) return;
     victim.defeat(true);
     ball.combo += 1;
-    // Combo de 2+: puede soltar un consumible; si no, galleta
-    if (!this.powerUps.tryDrop(victim.x, victim.y - 10, ball, ball.combo, this.gameTime)) {
-      this.cookies.drop(victim.x, victim.y - 10, ball.combo, this.gameTime);
-    }
+    this.cookies.drop(victim.x, victim.y - 10, ball.combo, this.gameTime);
+    this.powerUps.tryDrop(victim.x, victim.y - 10, ball, ball.combo, this.gameTime);
   }
 
   // Patada: el jugador presionó Z. Si tiene una bola de lodo pegada enfrente

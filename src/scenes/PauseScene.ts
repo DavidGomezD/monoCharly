@@ -6,6 +6,7 @@ import { duckMusic, isMusicOn, playMusic, setMusicOn, stopMusic } from '../syste
 import {
   Action, ACTIONS, getBindings, keyName, PAUSE_KEYS, RESERVED_KEYS, resetBindings, setBinding
 } from '../input/controls';
+import { isTouchConsole } from '../mobile/touchConsole';
 
 // Menú de PAUSA: se abre ENCIMA de GameScene (que queda congelada detrás).
 // Muestra los controles y permite cambiarlos.
@@ -25,7 +26,11 @@ type Item =
   | { kind: 'quit' };
 
 const K = Phaser.Input.Keyboard.KeyCodes;
-const HINT = '↑ ↓ elegir   ENTER / A aceptar   P / ESC / B continuar';
+// En móvil no hay teclado: sin la sección para cambiar teclas y con su propia ayuda
+const TOUCH = () => isTouchConsole();
+const HINT_DESKTOP = '↑ ↓ elegir   ENTER / A aceptar   P / ESC / B continuar';
+const HINT_TOUCH = 'Stick ↑↓ elegir   A aceptar   B o + continuar';
+const hintText = () => (TOUCH() ? HINT_TOUCH : HINT_DESKTOP);
 
 export class PauseScene extends Phaser.Scene {
   private items: Item[] = [];
@@ -46,13 +51,16 @@ export class PauseScene extends Phaser.Scene {
     this.waitingFor = null;
     this.pad = new PadButtons(this);
     this.texts = [];
-    this.items = [
-      { kind: 'resume' },
-      ...ACTIONS.map((a): Item => ({ kind: 'bind', action: a.id })),
-      { kind: 'music' },
-      { kind: 'reset' },
-      { kind: 'quit' }
-    ];
+    const touch = TOUCH();
+    this.items = touch
+      ? [{ kind: 'resume' }, { kind: 'music' }, { kind: 'quit' }]
+      : [
+          { kind: 'resume' },
+          ...ACTIONS.map((a): Item => ({ kind: 'bind', action: a.id })),
+          { kind: 'music' },
+          { kind: 'reset' },
+          { kind: 'quit' }
+        ];
 
     // Velo oscuro sobre el juego congelado (interactivo: "atrapa" los clics)
     this.add.rectangle(0, 0, width, height, 0x000000, 0.7).setOrigin(0, 0).setInteractive();
@@ -63,22 +71,26 @@ export class PauseScene extends Phaser.Scene {
       })
       .setOrigin(0.5);
 
-    this.add
-      .text(width / 2, 200, 'CONTROLES', { fontFamily: FONT, fontSize: '22px', color: c.accent })
-      .setOrigin(0.5);
+    if (!touch) {
+      this.add
+        .text(width / 2, 200, 'CONTROLES', { fontFamily: FONT, fontSize: '22px', color: c.accent })
+        .setOrigin(0.5);
+    }
 
     // Posición (y) de cada opción, calculada para que quepan las acciones que haya:
     //   Continuar · (título CONTROLES) · acciones · Música · Restablecer · Salir al menú
     const ACTION_TOP = 240;
     const ACTION_STEP = ACTIONS.length > 5 ? 32 : 36;
     const afterActions = ACTION_TOP + ACTIONS.length * ACTION_STEP + 12;
-    const ys = [
-      140,
-      ...ACTIONS.map((_, i) => ACTION_TOP + i * ACTION_STEP),
-      afterActions,
-      afterActions + 42,
-      afterActions + 84
-    ];
+    const ys = touch
+      ? [230, 300, 370] // móvil: Continuar · Música · Salir al menú
+      : [
+          140,
+          ...ACTIONS.map((_, i) => ACTION_TOP + i * ACTION_STEP),
+          afterActions,
+          afterActions + 42,
+          afterActions + 84
+        ];
     this.items.forEach((item, i) => {
       const text = this.add
         .text(width / 2, ys[i], '', { fontFamily: FONT, fontSize: '24px', color: c.text })
@@ -90,7 +102,7 @@ export class PauseScene extends Phaser.Scene {
     });
 
     this.hint = this.add
-      .text(width / 2, height - 50, HINT, { fontFamily: FONT, fontSize: '18px', color: c.soft })
+      .text(width / 2, height - 50, hintText(), { fontFamily: FONT, fontSize: '18px', color: c.soft })
       .setOrigin(0.5);
 
     this.input.keyboard!.on('keydown', this.onKey, this);
@@ -222,8 +234,8 @@ export class PauseScene extends Phaser.Scene {
     this.hint.setText(message).setColor(warn ? THEME.colors.danger : THEME.colors.soft);
     // Después de un mensaje, volver a las instrucciones
     this.time.removeAllEvents();
-    if (!this.waitingFor && message !== HINT) {
-      this.time.delayedCall(2500, () => this.hint.setText(HINT).setColor(THEME.colors.soft));
+    if (!this.waitingFor && message !== hintText()) {
+      this.time.delayedCall(2500, () => this.hint.setText(hintText()).setColor(THEME.colors.soft));
     }
   }
 }

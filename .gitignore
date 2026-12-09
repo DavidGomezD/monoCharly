@@ -12,3 +12,14 @@ Thumbs.db
 # Configuración local del editor
 .vscode/*
 !.vscode/extensions.json
+
+# Configuración local de Android Studio
+android/.idea/
+
+# Llaves de firma: NUNCA van en git
+*.jks
+*.keystore
+
+# Archivos locales que no van al repo
+Claude outputs/
+mover-proyecto.bat

@@ -1,8 +1,9 @@
 import Phaser from 'phaser';
 import { Action, ACTIONS, createActionKeys } from './controls';
 import { getPad, isPadButtonDown, PAD, stickX } from './gamepad';
+import { touchDown, TouchButton } from '../mobile/touchConsole';
 
-// FUENTE DE CONTROLES del jugador: junta TECLADO y CONTROL en una sola respuesta.
+// FUENTE DE CONTROLES del jugador: junta TECLADO, CONTROL y CONSOLA TÁCTIL en una sola respuesta.
 // Player solo pregunta "¿está activa la acción saltar?" y no sabe de dónde vino.
 // Es un adaptador (como un provider en Nest): mañana, para el modo de 2 jugadores,
 // cada mono tendrá su propia InputSource (padIndex 0 y 1).
@@ -16,6 +17,18 @@ const PAD_ACTIONS: Record<Action, (pad: Phaser.Input.Gamepad.Gamepad) => boolean
   boost: (pad) => isPadButtonDown(pad, PAD.LEFT),   // cruceta ←: refresco
   shield: (pad) => isPadButtonDown(pad, PAD.UP),    // cruceta ↑: pescado
   gum: (pad) => isPadButtonDown(pad, PAD.RIGHT)     // cruceta →: chicle
+};
+
+// Qué botón de la CONSOLA TÁCTIL hace cada acción (versión móvil).
+// Ojo: aquí la cruceta SÍ mueve al mono; los consumibles tienen sus propios botones.
+const TOUCH_ACTIONS: Record<Action, TouchButton> = {
+  left: 'left',
+  right: 'right',
+  jump: 'a',
+  shoot: 'b',
+  boost: 'soda',
+  shield: 'fish',
+  gum: 'gum'
 };
 
 export class InputSource {
@@ -37,6 +50,8 @@ export class InputSource {
     const pad = getPad(this.scene, this.padIndex);
     const padNow = new Set<Action>();
     if (pad) for (const { id } of ACTIONS) if (PAD_ACTIONS[id](pad)) padNow.add(id);
+    // La consola táctil se trata como "otro control": se suma a lo mismo
+    for (const { id } of ACTIONS) if (touchDown(TOUCH_ACTIONS[id])) padNow.add(id);
 
     this.down = new Set<Action>();
     this.just = new Set<Action>();

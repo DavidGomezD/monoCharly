@@ -6,6 +6,7 @@ import { THEME } from '../theme';
 import { addBackdrop } from '../ui/backdrop';
 import { getHighScore } from '../utils/highScore';
 import { controlsSummary } from '../input/controls';
+import { isTouchConsole } from '../mobile/touchConsole';
 import { duckMusic, isMusicOn, playMusic, setMusicOn, stopMusic } from '../systems/music';
 
 // Pantalla de inicio: título + "Presiona ENTER".
@@ -26,6 +27,7 @@ export class MenuScene extends Phaser.Scene {
     this.starting = false;
     const { width, height } = this.scale;
     const c = THEME.colors;
+    const touch = isTouchConsole(); // versión móvil: textos de la consola
     addBackdrop(this);
 
     this.add
@@ -54,7 +56,7 @@ export class MenuScene extends Phaser.Scene {
     });
 
     const press = this.add
-      .text(width / 2, height * 0.68, THEME.texts.pressStart, {
+      .text(width / 2, height * 0.68, touch ? THEME.texts.touch.pressStart : THEME.texts.pressStart, {
         fontFamily: FONT,
         fontSize: '28px',
         color: c.accent
@@ -65,7 +67,7 @@ export class MenuScene extends Phaser.Scene {
     this.tweens.add({ targets: press, alpha: 0.2, duration: 500, yoyo: true, repeat: -1 });
 
     this.add
-      .text(width / 2, height * 0.79, controlsSummary(), { // refleja los controles configurados
+      .text(width / 2, height * 0.79, touch ? THEME.texts.touch.controls : controlsSummary(), { // refleja los controles configurados
         fontFamily: FONT,
         fontSize: '18px',
         color: c.text,
@@ -75,7 +77,7 @@ export class MenuScene extends Phaser.Scene {
       .setOrigin(0.5);
 
     this.add
-      .text(width / 2, height * 0.88, `HIGH SCORE ${String(getHighScore()).padStart(6, '0')}     ${THEME.texts.scores.menuHint}`, {
+      .text(width / 2, height * 0.88, `HIGH SCORE ${String(getHighScore()).padStart(6, '0')}     ${touch ? THEME.texts.touch.menuHint : THEME.texts.scores.menuHint}`, {
         fontFamily: FONT,
         fontSize: '20px',
         color: c.danger
@@ -90,7 +92,7 @@ export class MenuScene extends Phaser.Scene {
     duckMusic(this, false);
 
     // Música sí/no: con la tecla M o con un clic
-    const musicLabel = () => `M: música ${isMusicOn() ? 'SÍ' : 'NO'}`;
+    const musicLabel = () => `${touch ? THEME.texts.touch.music : 'M: música'} ${isMusicOn() ? 'SÍ' : 'NO'}`;
     const musicText = this.add
       .text(width / 2, height * 0.95, musicLabel(), { fontFamily: FONT, fontSize: '18px', color: c.soft })
       .setOrigin(0.5)

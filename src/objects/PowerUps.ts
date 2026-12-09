@@ -2,12 +2,16 @@ import Phaser from 'phaser';
 import { FONT, REG } from '../constants';
 import { Action, getBindings, keyName } from '../input/controls';
 import { playSfx } from '../systems/sfx';
+import { addItemGlow, syncItemGlow } from '../systems/itemGlow';
+import { isTouchConsole } from '../mobile/touchConsole';
 import type { Player } from './Player';
 
-// CONSUMIBLES (power-ups) que sueltan los perros en los COMBOS.
+// CONSUMIBLES (power-ups) que sueltan los perros arrollados por una bola.
 //
-//   Probabilidad de que caiga uno (máximo uno por bola):
-//     2 perros = 30 %    3 perros = 60 %    4 o más = seguro
+//   Probabilidad de que caiga uno (máximo uno por bola), según el perro del combo:
+//     1er perro = 15 %   2º = 45 %   3º = 80 %   4º o más = seguro
+//   "Racha de mala suerte": si arrollas PITY_DOGS perros seguidos sin que caiga
+//   nada, el siguiente suelta uno seguro (así nunca pasas mucho tiempo sin nada).
 //
 //   Guardables (hasta 3 de cada uno; se usan con su tecla, configurable en la pausa):
 //     refresco  [Q]  corres 1.5x durante 6 s
@@ -54,6 +58,10 @@ export class PowerUps {
   static readonly BLINK_AT = 2000;
   static readonly FULL_BONUS = 300;    // puntos si ya no cabe
   static readonly CHICKEN_CHANCE = 0.4; // en combos de 4+, probabilidad de que sea pollo
+  // Probabilidad de soltar consumible según el número de perro en el combo (índice = combo).
+  // Para que salgan más o menos seguido, ajusta estos números.
+  static readonly DROP_CHANCE = [0, 0.15, 0.45, 0.8, 1];
+  static readonly PITY_DOGS = 6;        // perros seguidos sin consumible antes de uno seguro
 
   private readonly scene: Phaser.Scene;
   private readonly player: Player;
@@ -61,6 +69,7 @@ export class PowerUps {
   private readonly group: Phaser.Physics.Arcade.Group;
   private readonly activeUntil: Record<Storable, number> = { soda: 0, fish: 0, gum: 0 };
   private now = 0;
+  private dogsWithoutItem = 0;          // para la "racha de mala suerte"
   private nextTrailAt = 0;
   private nextStinkAt = 0;
   private readonly slots = {} as Record<Storable, {
@@ -105,12 +114,18 @@ export class PowerUps {
 
   // ---------- soltar ----------
 
-  // La escena lo llama cuando una bola arrolla a un perro.
-  // Devuelve true si soltó algo (entonces ese perro no suelta galleta).
+  // La escena lo llama cuando una bola arrolla a un perro (la galleta sale aparte, siempre).
+  // Devuelve true si soltó un consumible.
   tryDrop(x: number, y: number, ball: Phaser.GameObjects.GameObject, combo: number, time: number): boolean {
-    if (combo < 2 || ball.getData('itemDropped')) return false;
-    const chance = combo >= 4 ? 1 : combo === 3 ? 0.6 : 0.3;
-    if (Math.random() >= chance) return false;
+    if (combo < 1 || ball.getData('itemDropped')) return false;
+    const table = PowerUps.DROP_CHANCE;
+    const chance = table[Math.min(combo, table.length - 1)];
+    const pity = this.dogsWithoutItem >= PowerUps.PITY_DOGS;
+    if (!pity && Math.random() >= chance) {
+      this.dogsWithoutItem++;
+      return false;
+    }
+    this.dogsWithoutItem = 0;
     ball.setData('itemDropped', true);
 
     const kind: ItemKind =
@@ -118,11 +133,7 @@ export class PowerUps {
     const item = this.group.create(x, y, `item-${kind}`) as Phaser.Physics.Arcade.Sprite;
     item.setData('kind', kind).setData('born', time).setDepth(5);
     item.setVelocity(Phaser.Math.Between(-70, 70), -340).setBounce(0.35).setDragX(120).setCollideWorldBounds(true);
-    if (item.preFX) {
-      item.preFX.setPadding(10);
-      item.preFX.addGlow(kind === 'chicken' ? 0xffb347 : DEFS[kind].glow, 3, 0, false, 0.1, 10);
-      item.preFX.addShine(0.8, 0.35, 4);
-    }
+    addItemGlow(this.scene, item, kind === 'chicken' ? 0xffb347 : DEFS[kind].glow);
     this.scene.tweens.add({ targets: item, scale: 1.15, duration: 400, ease: 'Sine.easeInOut', yoyo: true, repeat: -1 });
     return true;
   }
@@ -137,6 +148,7 @@ export class PowerUps {
       const age = time - (s.getData('born') as number);
       if (age > PowerUps.LIFE || s.y > this.scene.scale.height + 40) s.destroy();
       else if (age > PowerUps.LIFE - PowerUps.BLINK_AT) s.setVisible(Math.floor(age / 100) % 2 === 0);
+      if (s.active) syncItemGlow(s); // el halo sigue al consumible
     }
 
     // Usar con su tecla (una por pulsación; si ya está activo, no gasta otro)
@@ -293,7 +305,8 @@ export class PowerUps {
     for (const kind of STORABLE) {
       const s = this.slots[kind];
       const def = DEFS[kind];
-      s.label.setText(`x${inv[kind]} ${keyName(bindings[def.action])}`);
+      // En móvil sin la letra de la tecla: se usa con su botón de la consola
+      s.label.setText(isTouchConsole() ? `x${inv[kind]}` : `x${inv[kind]} ${keyName(bindings[def.action])}`);
       const active = this.isActive(kind);
       const dim = inv[kind] > 0 || active ? 1 : 0.35;
       s.icon.setAlpha(dim);
