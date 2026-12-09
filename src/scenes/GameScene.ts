@@ -490,6 +490,7 @@ export class GameScene extends Phaser.Scene {
     if (this.boss && this.boss.isAlive) return; // nivel de jefe: se gana derrotándolo
 
     this.levelDone = true;
+    playSfx(this, 'sfx-level');
     this.hunter?.leave(); // nivel limpio: el chihuahua se va corriendo
     const nextLevel = (this.registry.get(REG.LEVEL) as number) + 1;
     const nextLap = getLevel(nextLevel).lap;

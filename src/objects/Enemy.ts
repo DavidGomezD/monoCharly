@@ -331,6 +331,7 @@ export class Enemy extends Phaser.Physics.Arcade.Sprite {
     // lo controlamos nosotros con push(). OJO: no usamos immovable, porque un
     // cuerpo immovable dejaría de chocar con las plataformas estáticas y se caería.
     this.setPushable(false);
+    playSfx(this.scene, 'sfx-trapped'); // ¡plop! quedó atrapado
   }
 
   private setDogTexture() {

@@ -175,8 +175,10 @@ export const AUDIO: AudioAsset[] = [
   { key: 'sfx-hit', file: 'assets/audio/hit.wav', enabled: true, volume: 0.8 },       // el lodo le pega a un perro (es muy corto y suave: más alto)
   { key: 'sfx-hurt', file: 'assets/audio/hurt.wav', enabled: true, volume: 0.7 },     // un perro toca al mono: pierde una vida
   { key: 'sfx-defeat', file: 'assets/audio/defeat.wav', enabled: true, volume: 1 },   // una bola rodando arrolla a un perro (el archivo es bajito)
-  { key: 'sfx-bark', file: 'assets/audio/bark.wav', enabled: false, volume: 0.6 },   // ladrido del chihuahua del tiempo (pendiente)
-  { key: 'sfx-cookie', file: 'assets/audio/cookie.wav', enabled: false, volume: 0.6 }, // recoger galleta (pendiente)
+  { key: 'sfx-bark', file: 'assets/audio/bark.wav', enabled: true, volume: 1 },       // ladrido del chihuahua del tiempo (es bajito: volumen al máximo)
+  { key: 'sfx-cookie', file: 'assets/audio/cookie.wav', enabled: true, volume: 0.5 },  // recoger galleta o consumible
+  { key: 'sfx-trapped', file: 'assets/audio/trapped.wav', enabled: true, volume: 0.6 }, // un perro queda atrapado en la bola de lodo
+  { key: 'sfx-level', file: 'assets/audio/level.wav', enabled: true, volume: 0.6 },     // nivel completado
   { key: 'sfx-kick', file: 'assets/audio/kick.wav', enabled: true, volume: 0.6 },     // patada: la bola sale rodando (el archivo es fuerte)
 
   // Música de fondo (loop de 8 compases a 140 BPM = 13.714 s exactos).
