@@ -74,7 +74,17 @@ export const THEME = {
     gameOver: 'GAME OVER',
     gameOverSub: 'La jauría se quedó con el callejón',
     newRecord: '¡NUEVO RÉCORD!',
-    backToMenu: 'ENTER para volver al menú',
+    backToMenu: 'ENTER / A para continuar',
+    scores: {
+      title: 'MEJORES PUNTUACIONES',
+      entered: '¡ENTRASTE AL TOP 10!',
+      enterName: 'Escribe tu nombre',
+      keyboardHelp: 'Teclado: escribe   ←→ moverte   BORRAR corregir   ENTER listo',
+      padHelp: 'Control: ↑↓ letra   ←→ moverte   B borrar   A listo',
+      empty: 'Todavía no hay puntuaciones. ¡Sé el primero!',
+      back: 'ENTER / A: volver al menú',
+      menuHint: 'T / Y: top 10'
+    },
     record: 'RÉCORD',
     score: 'PUNTAJE',
 

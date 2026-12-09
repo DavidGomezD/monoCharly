@@ -68,7 +68,7 @@ export class GameOverScene extends Phaser.Scene {
 
     // Pequeña espera para que no se salte la pantalla si traías ENTER presionado
     this.time.delayedCall(600, () => {
-      this.input.keyboard!.once('keydown-ENTER', () => this.scene.start('MenuScene'));
+      this.input.keyboard!.once('keydown-ENTER', () => this.toScores());
       this.padReady = true;
     });
   }
@@ -78,7 +78,16 @@ export class GameOverScene extends Phaser.Scene {
     this.pad.update();
     if (this.padReady && (this.pad.justPressed(PAD.A) || this.pad.justPressed(PAD.START))) {
       this.padReady = false;
-      this.scene.start('MenuScene');
+      this.toScores();
     }
+  }
+
+  // Siguiente: el TOP 10 (si el puntaje entra, ahí se escribe el nombre)
+  private toScores() {
+    if (!this.scene.isActive()) return;
+    this.scene.start('ScoresScene', {
+      score: (this.registry.get(REG.SCORE) as number) ?? 0,
+      level: (this.registry.get(REG.LEVEL) as number) ?? 1
+    });
   }
 }

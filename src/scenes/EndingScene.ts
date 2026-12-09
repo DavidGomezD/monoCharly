@@ -294,6 +294,10 @@ export class EndingScene extends CutsceneScene {
     if (this.leaving) return;
     this.leaving = true;
     stopMusic(this);
-    this.scene.start('MenuScene');
+    // Terminar aquí cierra la partida: pasa por el TOP 10
+    this.scene.start('ScoresScene', {
+      score: (this.registry.get(REG.SCORE) as number) ?? 0,
+      level: ((this.registry.get(REG.LEVEL) as number) ?? 2) - 1 // el nivel que acaba de terminar (el jefe)
+    });
   }
 }

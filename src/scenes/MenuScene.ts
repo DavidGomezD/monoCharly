@@ -75,7 +75,7 @@ export class MenuScene extends Phaser.Scene {
       .setOrigin(0.5);
 
     this.add
-      .text(width / 2, height * 0.88, `HIGH SCORE ${String(getHighScore()).padStart(6, '0')}`, {
+      .text(width / 2, height * 0.88, `HIGH SCORE ${String(getHighScore()).padStart(6, '0')}     ${THEME.texts.scores.menuHint}`, {
         fontFamily: FONT,
         fontSize: '20px',
         color: c.danger
@@ -110,6 +110,7 @@ export class MenuScene extends Phaser.Scene {
     // La espera evita que un ENTER que venía presionado desde Game Over arranque solo.
     this.time.delayedCall(300, () => {
       this.input.keyboard!.once('keydown-ENTER', () => this.startGame());
+      this.input.keyboard!.once('keydown-T', () => this.showScores());
       this.padReady = true;
     });
 
@@ -126,6 +127,13 @@ export class MenuScene extends Phaser.Scene {
       this.pad.connected ? 'CONTROL CONECTADO\nA: jugar   B: lodo   cruceta: consumibles' : ''
     );
     if (this.padReady && (this.pad.justPressed(PAD.A) || this.pad.justPressed(PAD.START))) this.startGame();
+    else if (this.padReady && this.pad.justPressed(PAD.Y)) this.showScores();
+  }
+
+  private showScores() {
+    if (this.starting) return;
+    this.starting = true;
+    this.scene.start('ScoresScene', {}); // sin puntaje: solo ver la tabla
   }
 
   private startGame() {
