@@ -145,7 +145,7 @@ export class MenuScene extends Phaser.Scene {
   update() {
     this.pad.update();
     this.padText.setText(
-      this.pad.connected ? 'CONTROL CONECTADO\nA: jugar   B: lodo   cruceta: consumibles' : ''
+      this.pad.connected ? 'CONTROL CONECTADO\nA: jugar   B: lodo' : ''
     );
     if (this.padReady && (this.pad.justPressed(PAD.A) || this.pad.justPressed(PAD.START))) this.startGame();
     else if (this.padReady && this.pad.justPressed(PAD.Y)) this.showScores();

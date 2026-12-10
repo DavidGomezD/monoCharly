@@ -1,6 +1,6 @@
 import Phaser from 'phaser';
 import { animKey } from '../assets';
-import { BODY } from '../constants';
+import { BODY, CHAR_SCALE } from '../constants';
 import { DogBreed, THEME } from '../theme';
 import { fitBody, placeOnFeet, playIfExists } from './spriteUtils';
 import { playSfx } from '../systems/sfx';
@@ -76,6 +76,7 @@ export class Enemy extends Phaser.Physics.Arcade.Sprite {
     this.dogTexture = `dog-${breed.id}`;
     scene.add.existing(this);
     scene.physics.add.existing(this);
+    this.setScale(CHAR_SCALE); // más grande en pantalla; la caja crece igual
     fitBody(this, BODY.ENEMY.width, BODY.ENEMY.height);
     placeOnFeet(this, x, y); // (x, y) son los PIES, igual que el jugador
     this.speedMultiplier = speedMultiplier;
@@ -265,7 +266,7 @@ export class Enemy extends Phaser.Physics.Arcade.Sprite {
       y: this.y - 60,
       angle: this.angle + 360,
       alpha: 0,
-      scale: 0.4,
+      scale: 0.4 * CHAR_SCALE,
       duration: 450,
       ease: 'Quad.easeOut',
       onComplete: () => this.destroy()
@@ -279,7 +280,7 @@ export class Enemy extends Phaser.Physics.Arcade.Sprite {
     this.angryUntil = 0;
     if (!this.gumBlob) {
       this.gumBlob = this.scene.add.image(this.x, this.body.bottom - 6, 'gum-blob').setDepth(this.depth + 1);
-      this.scene.tweens.add({ targets: this.gumBlob, scale: { from: 0.2, to: 1 }, duration: 200, ease: 'Back.easeOut' });
+      this.scene.tweens.add({ targets: this.gumBlob, scale: { from: 0.2, to: CHAR_SCALE }, duration: 200, ease: 'Back.easeOut' });
     }
     return true;
   }

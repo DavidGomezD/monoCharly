@@ -13,22 +13,16 @@ const PAD_ACTIONS: Record<Action, (pad: Phaser.Input.Gamepad.Gamepad) => boolean
   left: (pad) => stickX(pad) < 0,
   right: (pad) => stickX(pad) > 0,
   jump: (pad) => isPadButtonDown(pad, PAD.A),
-  shoot: (pad) => isPadButtonDown(pad, PAD.B),
-  boost: (pad) => isPadButtonDown(pad, PAD.LEFT),   // cruceta ←: refresco
-  shield: (pad) => isPadButtonDown(pad, PAD.UP),    // cruceta ↑: pescado
-  gum: (pad) => isPadButtonDown(pad, PAD.RIGHT)     // cruceta →: chicle
+  shoot: (pad) => isPadButtonDown(pad, PAD.B)
 };
 
 // Qué botón de la CONSOLA TÁCTIL hace cada acción (versión móvil).
-// Ojo: aquí la cruceta SÍ mueve al mono; los consumibles tienen sus propios botones.
+// Los consumibles no tienen botón: se activan solos al recogerlos.
 const TOUCH_ACTIONS: Record<Action, TouchButton> = {
   left: 'left',
   right: 'right',
-  jump: 'a',
-  shoot: 'b',
-  boost: 'soda',
-  shield: 'fish',
-  gum: 'gum'
+  jump: 'a',    // A (al centro del mando): saltar
+  shoot: 'b'    // B (arriba): lodo / patear
 };
 
 export class InputSource {

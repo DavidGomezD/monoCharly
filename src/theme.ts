@@ -75,7 +75,7 @@ export const THEME = {
     touch: {
       pressStart: 'Presiona A o + para jugar',
       controls: 'Stick: mover   A: saltar   B: lanzar lodo / patear   +: pausa\n' +
-        'Botones chicos de la derecha: refresco · pescado · chicle',
+        'Los consumibles se activan solos · el pescado te salva de un golpe',
       menuHint: '−: top 10',
       music: 'Toca aquí: música'
     },

@@ -15,12 +15,20 @@
   --letra: #e9e9ef;
   --acento: #ffd27a;
 
-  /* Mandos delgados = pantalla grande */
-  --lado: clamp(118px, 16vw, 230px);
-  --marco: clamp(5px, 1.1vmin, 12px);       /* grosor del marco negro */
-  --stick: min(calc(var(--lado) * 0.78), 30vmin);
-  --btn: min(calc(var(--lado) * 0.37), 14vmin);
-  --item: min(calc(var(--lado) * 0.25), 9.5vmin);
+  /* PANTALLA PRIMERO: el juego (16:9) usa toda la altura del celular y los
+     mandos ocupan solo las franjas que sobran a los lados. Los celulares
+     actuales son 19.5:9 o 20:9, así que ese espacio sobraría de todos modos.
+     --sobra  = ancho de cada franja que deja el juego a altura completa
+     --lado-min = lo mínimo para que los botones sigan siendo cómodos
+     Si el celular es casi 16:9 (o es tableta), gana --lado-min y el juego
+     se achica un poco en lugar de dejar botones diminutos. */
+  --marco: 0px;                                   /* sin marco: el juego toca arriba y abajo */
+  --lado-min: clamp(100px, 12vw, 150px);
+  --sobra: calc((100vw - (100vh - 2 * var(--marco)) * 16 / 9) / 2);
+  /* Mismo ancho útil en los dos mandos (la cámara se suma aparte) */
+  --lado: max(var(--lado-min), calc(var(--sobra) - (var(--sa-l) + var(--sa-r)) / 2));
+  --stick: min(calc(var(--lado) * 0.82), 30vmin);
+  --btn: min(calc(var(--lado) * 0.62), 19vmin);   /* A y B grandes, en columna */
   --mini: clamp(26px, 5.2vmin, 42px);
 
   /* ZONAS SEGURAS (cámara en punto u óvalo, barras del sistema).
@@ -81,7 +89,7 @@ body.consola-activa { background: #000; }
 
 /* Marco: también negro puro y sin orilla visible (estilo OLED) */
 .marco {
-  padding: var(--marco);
+  padding: var(--marco);   /* 0: el juego llega a las orillas de arriba y abajo */
   background: #000;
 }
 /* El 16:9 más grande que cabe en la columna central */
@@ -234,61 +242,25 @@ body.consola-activa #game::after {
   box-shadow: 0 3px 6px rgba(0, 0, 0, 0.55), 0 0 0 2px rgba(255, 210, 122, 0.55);
 }
 
-/* ---------------- Consumibles ---------------- */
-.consumibles {
-  display: flex;
-  align-items: center;
-  gap: clamp(5px, 1.4vmin, 12px);
-}
-.consumible {
-  position: relative;
-  width: var(--item);
-  height: var(--item);
-  border-radius: 50%;
-  display: grid;
-  place-items: center;
-  background: radial-gradient(circle at 40% 30%, var(--boton-luz), var(--boton) 70%);
-  box-shadow: 0 3px 0 #0b0b0d, inset 0 1px 0 rgba(255, 255, 255, 0.1);
-  transition: transform 50ms, box-shadow 50ms, opacity 150ms;
-}
-.consumible img {
-  width: calc(var(--item) * 0.62);
-  height: calc(var(--item) * 0.52);
-  object-fit: contain;
-  image-rendering: pixelated;
-  pointer-events: none;
-}
-.contador {
-  position: absolute;
-  top: -5px;
-  right: -5px;
-  min-width: 1.6em;
-  padding: 1px 4px;
-  box-sizing: border-box;
-  border-radius: 999px;
-  background: #fff;
-  color: #111;
-  font-size: clamp(9px, 1.7vmin, 13px);
-  font-weight: 800;
-  line-height: 1.25;
-  box-shadow: 0 1px 3px rgba(0, 0, 0, 0.4);
-}
-.consumible.vacio { opacity: 0.45; }
-.consumible.vacio img { filter: grayscale(1); }
-.consumible.vacio .contador { background: #9a9aa3; }
-.consumible.on {
-  transform: translateY(2px);
-  box-shadow: 0 1px 0 #0b0b0d, 0 0 12px rgba(255, 210, 122, 0.6);
-}
-
 /* ---------------- A / B ---------------- */
-.ab {
-  position: relative;
-  width: calc(var(--btn) * 2.25);
-  height: calc(var(--btn) * 1.7);
+/* Mando derecho: la PAREJA B + A queda centrada en la altura (el punto medio
+   entre los dos botones = mitad de la pantalla). Sin botones de consumibles:
+   se activan solos al recogerlos.
+   Filas 1fr | B | A | 1fr: los dos huecos iguales centran la pareja.
+   El hueco entre filas deja lugar a las etiquetas para que no se encimen. */
+.mando-der {
+  display: grid;
+  grid-template-rows: minmax(0, 1fr) auto auto minmax(0, 1fr);
+  justify-items: center;
+  gap: calc(clamp(7px, 1.4vmin, 11px) * 1.5 + 14px);
+  /* mismo relleno arriba y abajo para que A quede centrado de verdad */
+  padding-top: calc(var(--mini) + clamp(14px, 3vmin, 28px));
+  padding-bottom: calc(var(--mini) + clamp(14px, 3vmin, 28px));
 }
+.mando-der .boton-redondo.b { grid-row: 2; }
+.mando-der .boton-redondo.a { grid-row: 3; }
 .boton-redondo {
-  position: absolute;
+  position: relative;
   width: var(--btn);
   height: var(--btn);
 }
@@ -320,8 +292,6 @@ body.consola-activa #game::after {
   border-radius: 999px;
   white-space: nowrap;
 }
-.boton-redondo.a { right: 0; top: 0; }
-.boton-redondo.b { left: 0; bottom: 0; }
 .boton-redondo.on span {
   transform: translateY(3px);
   box-shadow: 0 1px 0 #0b0b0d, 0 0 14px rgba(255, 255, 255, 0.35), inset 0 1px 0 rgba(255, 255, 255, 0.12);

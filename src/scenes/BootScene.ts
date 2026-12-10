@@ -50,6 +50,13 @@ export class BootScene extends Phaser.Scene {
       }
     }
 
+    // Las hojas de personajes se dibujan a CHAR_SCALE (x1.2). Con el filtro "pixelado"
+    // (NEAREST) algunas filas de píxeles saldrían dobles y otras no; con LINEAR el
+    // arte, que es tipo render 3D, se escala parejo.
+    for (const s of SPRITESHEETS) {
+      if (s.enabled && this.textures.exists(s.key)) this.textures.get(s.key).setFilter(Phaser.Textures.FilterMode.LINEAR);
+    }
+
     // 2. Figuras provisionales para todo lo que no vino de archivo
     generateMissingTextures(this);
 

@@ -77,14 +77,13 @@ export function mountTouchConsole() {
 
     <div class="mando mando-der">
       <button class="mini" data-btn="start" aria-label="Start: pausa"><span>+</span><small>PAUSA</small></button>
+      <!-- En columna: B arriba (lodo), A al CENTRO (saltar) y los consumibles abajo -->
+      <button class="boton-redondo b" data-btn="b"><span>B</span><small>LODO</small></button>
+      <button class="boton-redondo a" data-btn="a"><span>A</span><small>SALTAR</small></button>
       <div class="consumibles">
         ${item('soda', 'item-soda', 'Refresco')}
         ${item('fish', 'item-fish', 'Pescado')}
         ${item('gum', 'item-gum', 'Chicle')}
-      </div>
-      <div class="ab">
-        <button class="boton-redondo b" data-btn="b"><span>B</span><small>LODO</small></button>
-        <button class="boton-redondo a" data-btn="a"><span>A</span><small>SALTAR</small></button>
       </div>
     </div>
 

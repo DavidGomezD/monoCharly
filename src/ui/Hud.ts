@@ -46,9 +46,10 @@ export class Hud {
     this.scoreText = label(16, 8);
     this.highText = label(width / 2, 8, THEME.colors.accent).setOrigin(0.5, 0);
     this.stageText = label(width - 16, 8).setOrigin(1, 0);
-    // Línea 2
-    this.livesLabel = label(16, 36, THEME.colors.soft).setText('LIVES');
-    this.timeText = label(width / 2, 36).setOrigin(0.5, 0);
+    // Línea 2 (en celular el texto es más grande: la bajamos un poco)
+    const row2 = isTouchConsole() ? 42 : 36;
+    this.livesLabel = label(16, row2, THEME.colors.soft).setText('LIVES');
+    this.timeText = label(width / 2, row2).setOrigin(0.5, 0);
 
     // Botón de pausa (también se pausa con P / ESC).
     // En móvil no hace falta: la consola ya tiene el botón + (PAUSA).
@@ -67,7 +68,7 @@ export class Hud {
       button.on('pointerdown', onPause);
       lapRight = button.x - button.width - 16;
     }
-    this.lapText = label(lapRight, 36, THEME.colors.danger).setOrigin(1, 0);
+    this.lapText = label(lapRight, row2, THEME.colors.danger).setOrigin(1, 0);
   }
 
   update({ score, highScore, lives, level, lap }: HudProps) {

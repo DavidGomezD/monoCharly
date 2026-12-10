@@ -22,7 +22,8 @@ export function fitBody(sprite: Phaser.Physics.Arcade.Sprite, width: number, hei
 // hacia arriba: lo deja pasar, y cae a través de todo hasta salir de la pantalla.
 const SPAWN_GAP = 2;
 export function placeOnFeet(sprite: Phaser.Physics.Arcade.Sprite, x: number, footY: number) {
-  const y = footY - sprite.height / 2 - SPAWN_GAP;
+  // Con escala (CHAR_SCALE) el dibujo mide height * scaleY en pantalla
+  const y = footY - (sprite.height * Math.abs(sprite.scaleY)) / 2 - SPAWN_GAP;
   // body.reset mueve sprite Y caja juntos y pone la velocidad en 0
   (sprite.body as Phaser.Physics.Arcade.Body).reset(x, y);
 }

@@ -8,7 +8,8 @@ import { EndingScene } from './scenes/EndingScene';
 import { GameOverScene } from './scenes/GameOverScene';
 import { ScoresScene } from './scenes/ScoresScene';
 import { PauseScene } from './scenes/PauseScene';
-import { connectTouchConsole, isTouchConsole, mountTouchConsole } from './mobile/touchConsole';
+import { isTouchConsole, mountTouchConsole } from './mobile/touchConsole';
+import { enlargeTextForTouch } from './mobile/touchText';
 // Fuentes pixel (ver FONT / FONT_TITLE en constants.ts). Vite copia los archivos
 // de la fuente al build, así que no dependen de internet.
 import '@fontsource/pixelify-sans/400.css';
@@ -18,7 +19,10 @@ import '@fontsource/press-start-2p/400.css';
 // Celular / tableta: armar la consola retro ANTES de crear el juego,
 // para que Phaser se monte ya dentro de su pantalla.
 const touch = isTouchConsole();
-if (touch) mountTouchConsole();
+if (touch) {
+  mountTouchConsole();
+  enlargeTextForTouch(); // en celular el texto se ve chico: lo agrandamos
+}
 
 // Configuración general del juego.
 // Piensa en esto como el "App.tsx" de React: aquí se monta todo.
@@ -67,5 +71,4 @@ async function loadFonts() {
 
 loadFonts().then(() => {
   const game = new Phaser.Game(config);
-  if (touch) connectTouchConsole(game); // contadores de consumibles en los botones
 });

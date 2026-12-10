@@ -9,16 +9,14 @@ import Phaser from 'phaser';
 //
 // La configuración se guarda en localStorage (como el récord): sobrevive al recargar.
 
-export type Action = 'left' | 'right' | 'jump' | 'shoot' | 'boost' | 'shield' | 'gum';
+// Los consumibles ya no tienen tecla: se activan solos al recogerlos (ver PowerUps).
+export type Action = 'left' | 'right' | 'jump' | 'shoot';
 
 export const ACTIONS: { id: Action; label: string }[] = [
   { id: 'left', label: 'Izquierda' },
   { id: 'right', label: 'Derecha' },
   { id: 'jump', label: 'Saltar' },
-  { id: 'shoot', label: 'Lanzar lodo / patear' },
-  { id: 'boost', label: 'Tomar refresco' },
-  { id: 'shield', label: 'Comer pescado' },
-  { id: 'gum', label: 'Mascar chicle' }
+  { id: 'shoot', label: 'Lanzar lodo / patear' }
 ];
 
 const K = Phaser.Input.Keyboard.KeyCodes;
@@ -27,10 +25,7 @@ export const DEFAULT_BINDINGS: Record<Action, number> = {
   left: K.LEFT,
   right: K.RIGHT,
   jump: K.UP,
-  shoot: K.Z,
-  boost: K.Q,
-  shield: K.W,
-  gum: K.E
+  shoot: K.Z
 };
 
 // Pausa: fijas, no configurables (así nunca te quedas sin poder abrir el menú)
@@ -104,5 +99,5 @@ export function controlsSummary(): string {
   const b = getBindings();
   return `${keyName(b.left)} ${keyName(b.right)}: mover   ${keyName(b.jump)}: saltar   ` +
     `${keyName(b.shoot)}: lanzar lodo / patear   P: pausa\n` +
-    `${keyName(b.boost)}: refresco   ${keyName(b.shield)}: pescado   ${keyName(b.gum)}: chicle`;
+    'Los consumibles se activan solos · el pescado te salva de un golpe';
 }

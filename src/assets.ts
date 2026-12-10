@@ -67,11 +67,15 @@ const dogAnims: AnimDef[] = [
 
 export const SPRITESHEETS: SpriteSheetAsset[] = [
   {
-    // Hoja real (lección 10): 10 cuadros de 72x64 en una fila.
-    // Versión 3: recortada de docs/arte/monkey-hoja-v3.jpg (fondo negro y sombras quitados),
-    // reducida y alineada por la banda roja (centro del cuadro) y los pies (borde de abajo),
-    // con un contorno oscuro de 1 px como el de los perros. Las 10 poses son del mismo diseño.
-    //   0-3 caminar · 4 agachado · 5 en el aire · 6 ojos cerrados · 7-9 lanzar
+    // Hoja real: 28 cuadros de 72x64 en una fila.
+    // Versión 4: poses nuevas de Nano Banana (docs/arte/mono-v4-*.jpg) recortadas del verde,
+    // escaladas para que la cabeza mida lo mismo en todas, alineadas por la banda roja
+    // (centro del cuadro) y los pies (borde de abajo), con contorno oscuro de 1 px.
+    //   0-3   quieto (respira, mueve la cola, 3 = parpadeo)
+    //   4-11  caminar (ciclo de 8)
+    //   12    agachado (aterrizaje) · 13-14 subiendo · 15-16 cayendo
+    //   17-19 patada · 20-21 golpeado · 22-24 victoria
+    //   25-27 lanzar (de la hoja v3)
     // Es más ancho que alto porque la cola (izquierda) y el brazo al lanzar
     // (derecha) sobresalen; la caja de colisión sigue siendo BODY.PLAYER (36x42).
     key: 'monkey',
@@ -80,12 +84,18 @@ export const SPRITESHEETS: SpriteSheetAsset[] = [
     frameHeight: 64,
     enabled: true,
     anims: [
-      { name: 'idle', frames: [0], frameRate: 1, repeat: 0 },
-      { name: 'walk', frames: range(0, 3), frameRate: 10, repeat: -1 },
-      { name: 'jump', frames: [5], frameRate: 1, repeat: 0 },
+      // Respira despacio y de vez en cuando parpadea (cuadro 3)
+      { name: 'idle', frames: [0, 1, 0, 2, 0, 1, 0, 3], frameRate: 5, repeat: -1 },
+      { name: 'walk', frames: range(4, 11), frameRate: 14, repeat: -1 },
+      { name: 'jump', frames: [13, 14], frameRate: 10, repeat: 0 },   // subiendo
+      { name: 'fall', frames: [15, 16], frameRate: 8, repeat: 0 },    // cayendo
+      { name: 'land', frames: [12], frameRate: 1, repeat: 0 },        // aterrizaje (Player.LAND_ANIM_TIME)
       // 3 cuadros a 15 fps = 200 ms = Player.THROW_ANIM_TIME
-      { name: 'throw', frames: range(7, 9), frameRate: 15, repeat: 0 },
-      { name: 'hurt', frames: [6], frameRate: 1, repeat: 0 }
+      { name: 'throw', frames: range(25, 27), frameRate: 15, repeat: 0 },
+      { name: 'kick', frames: range(17, 19), frameRate: 15, repeat: 0 },
+      // 2 cuadros a 5 fps = 400 ms = Player.HURT_ANIM_TIME
+      { name: 'hurt', frames: [20, 21], frameRate: 5, repeat: 0 },
+      { name: 'victory', frames: [22, 23, 24, 23], frameRate: 6, repeat: -1 }
     ]
   },
   { key: 'dog-terrier', file: 'assets/sprites/dog-terrier.png', ...DOG_FRAME, enabled: true, anims: dogAnims },

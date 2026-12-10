@@ -1,6 +1,6 @@
 import Phaser from 'phaser';
 import { animKey } from '../assets';
-import { BODY } from '../constants';
+import { BODY, CHAR_SCALE } from '../constants';
 import { fitBody, placeOnFeet, playIfExists } from './spriteUtils';
 import { Action } from '../input/controls';
 import { InputSource } from '../input/InputSource';
@@ -24,7 +24,7 @@ export class Player extends Phaser.Physics.Arcade.Sprite {
   // Altura de salida del disparo, medida desde los PIES (no desde el centro del dibujo).
   // 18 px ≈ media altura de un perro (su caja mide 34): el lodo sube ~16 px en su arco
   // y aun así sigue pasando a la altura de sus cuerpos.
-  static readonly SHOT_HEIGHT = 18;
+  static readonly SHOT_HEIGHT = 22; // 18 x CHAR_SCALE (los perros también crecieron)
   static readonly INVULNERABLE_TIME = 1500; // ms de invulnerabilidad tras recibir daño
 
   // Público: la escena lo necesitará para los choques con enemigos (lección 3)
@@ -47,6 +47,9 @@ export class Player extends Phaser.Physics.Arcade.Sprite {
   private invulnerableUntil = 0;
   private lastThrowAt = -Infinity; // para la animación 'throw'
   private lastHurtAt = -Infinity;  // para la animación 'hurt'
+  private lastKickAt = -Infinity;  // para la animación 'kick'
+  private landedAt = -Infinity;    // para la pose de aterrizaje
+  private celebrating = false;     // nivel terminado: baile de victoria
 
   // --- Squash & stretch (solo visual) ---
   // Escala VISUAL, separada de la física. Si escaláramos el sprite directamente,
@@ -66,6 +69,7 @@ export class Player extends Phaser.Physics.Arcade.Sprite {
   static readonly TEXTURE = 'monkey';
   static readonly THROW_ANIM_TIME = 200; // ms que se ve la pose de lanzar
   static readonly HURT_ANIM_TIME = 400;  // ms que se ve la pose de golpe
+  static readonly LAND_ANIM_TIME = 90;   // ms que se ve agachado al aterrizar
 
   constructor(scene: Phaser.Scene, x: number, y: number) {
     super(scene, x, y, Player.TEXTURE);
@@ -76,6 +80,7 @@ export class Player extends Phaser.Physics.Arcade.Sprite {
     scene.physics.add.existing(this);
 
     this.setCollideWorldBounds(true);
+    this.setScale(CHAR_SCALE); // más grande en pantalla; la caja crece igual
     // La caja de colisión es fija aunque el dibujo cambie de tamaño
     fitBody(this, BODY.PLAYER.width, BODY.PLAYER.height);
     // (x, y) son los PIES: así no importa si el dibujo mide 42 o 64 px de alto
@@ -113,7 +118,7 @@ export class Player extends Phaser.Physics.Arcade.Sprite {
     this.handleShooting(time);
     this.cleanupShots(time);
     this.updateAnimation(time);
-    this.checkLanding();
+    this.checkLanding(time);
   }
 
   // ¿Se acaba de presionar la tecla de esta acción? (una vez por pulsación)
@@ -152,7 +157,7 @@ export class Player extends Phaser.Physics.Arcade.Sprite {
     if (this.controls.isDown('shoot') && time >= this.nextShotAt) {
       if (this.onKickAttempt?.(this.facing)) {
         this.nextShotAt = time + Player.SHOT_COOLDOWN; // la patada también "gasta" el turno
-        this.lastThrowAt = time;
+        this.lastKickAt = time;
         return;
       }
       this.shoot(time);
@@ -172,6 +177,7 @@ export class Player extends Phaser.Physics.Arcade.Sprite {
 
     // Reactivar el objeto reciclado en la nueva posición
     shot.enableBody(true, x, y, true, true);
+    shot.setScale(CHAR_SCALE);
     const body = shot.body as Phaser.Physics.Arcade.Body;
     body.setAllowGravity(true);
     body.setGravityY(-1000); // 1200 del mundo - 1000 = cae poquito: arco suave
@@ -238,13 +244,20 @@ export class Player extends Phaser.Physics.Arcade.Sprite {
   // Es una función "derivada del estado", como calcular un className en React:
   // no guarda nada, solo mira el estado actual. Si no hay arte real, no hace nada.
   private updateAnimation(time: number) {
+    const onGround = this.isOnGround();
     const anim =
       time - this.lastHurtAt < Player.HURT_ANIM_TIME ? 'hurt'
+      : this.celebrating && onGround && this.body.velocity.x === 0 ? 'victory'
+      : time - this.lastKickAt < Player.THROW_ANIM_TIME ? 'kick'
       : time - this.lastThrowAt < Player.THROW_ANIM_TIME ? 'throw'
-      : !this.isOnGround() ? 'jump'
+      : !onGround ? (this.body.velocity.y < 0 ? 'jump' : 'fall')
+      : time - this.landedAt < Player.LAND_ANIM_TIME ? 'land'
       : this.body.velocity.x !== 0 ? 'walk'
       : 'idle';
-    playIfExists(this, animKey(Player.TEXTURE, anim));
+    // Solo se cambia si es otra animación: si no, las de una sola vuelta
+    // (saltar, caer, golpe) volverían a empezar en cada frame.
+    const key = animKey(Player.TEXTURE, anim);
+    if (this.anims.currentAnim?.key !== key) playIfExists(this, key);
     this.anims.timeScale = anim === 'walk' ? this.speedBoost : 1; // con refresco, las patitas van más rápido
   }
 
@@ -253,8 +266,9 @@ export class Player extends Phaser.Physics.Arcade.Sprite {
   // Detecta el momento exacto de aterrizar: en el frame anterior estaba en el aire
   // y en este ya toca piso. Se usa la velocidad de caída del frame ANTERIOR porque
   // al chocar con el piso la física ya la puso en 0.
-  private checkLanding() {
+  private checkLanding(time: number) {
     const onGround = this.isOnGround();
+    if (onGround && !this.wasOnGround) this.landedAt = time; // pose de aterrizaje
     if (onGround && !this.wasOnGround && this.lastFallSpeed >= Player.MIN_LAND_SPEED) {
       // Mientras más fuerte la caída, más se aplasta (entre 40% y 100% del efecto)
       const strength = Phaser.Math.Clamp(this.lastFallSpeed / Player.JUMP_FORCE, 0.4, 1);
@@ -283,10 +297,10 @@ export class Player extends Phaser.Physics.Arcade.Sprite {
 
   private applyVisualScale() {
     if (!this.active) return;
-    this.setScale(this.visualScale.x, this.visualScale.y);
+    this.setScale(CHAR_SCALE * this.visualScale.x, CHAR_SCALE * this.visualScale.y);
     // El origen está al centro: al aplastarse, los pies "flotarían".
     // Bajamos el dibujo para que los pies sigan en el mismo lugar.
-    this.visualOffsetY = (this.height * (1 - this.visualScale.y)) / 2;
+    this.visualOffsetY = (this.height * CHAR_SCALE * (1 - this.visualScale.y)) / 2;
     this.y += this.visualOffsetY;
   }
 
@@ -294,7 +308,12 @@ export class Player extends Phaser.Physics.Arcade.Sprite {
     if (!this.active) return;
     this.y -= this.visualOffsetY;
     this.visualOffsetY = 0;
-    this.setScale(1, 1);
+    this.setScale(CHAR_SCALE, CHAR_SCALE); // la física siempre lo ve a su escala base
+  }
+
+  // La escena lo llama al terminar el nivel: baila mientras espera el siguiente
+  celebrate() {
+    this.celebrating = true;
   }
 
   // ---------- Utilidades ----------

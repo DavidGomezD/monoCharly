@@ -1,6 +1,6 @@
 import Phaser from 'phaser';
 import { animKey } from '../assets';
-import { FONT } from '../constants';
+import { FONT, CHAR_SCALE } from '../constants';
 import { THEME } from '../theme';
 import { fitBody, placeOnFeet, playIfExists } from './spriteUtils';
 import { playSfx } from '../systems/sfx';
@@ -84,6 +84,7 @@ export class Boss extends Phaser.Physics.Arcade.Sprite {
     this.hooks = hooks;
     scene.add.existing(this);
     scene.physics.add.existing(this);
+    this.setScale(CHAR_SCALE); // mismo aumento que el mono y los perros
     fitBody(this, Boss.BODY.width, Boss.BODY.height);
     placeOnFeet(this, x, footY);
     this.setCollideWorldBounds(true);
@@ -154,7 +155,7 @@ export class Boss extends Phaser.Physics.Arcade.Sprite {
       case 'jumpPrep':
         this.setVelocityX(0);
         this.pose('paw');
-        this.setScale(1.1, 0.85); // se agacha
+        this.setScale(1.1 * CHAR_SCALE, 0.85 * CHAR_SCALE); // se agacha
         if (time >= this.stateUntil) this.leap();
         break;
 
@@ -210,7 +211,7 @@ export class Boss extends Phaser.Physics.Arcade.Sprite {
 
     // Parpadeo mientras es invulnerable
     if (this.bossState !== 'dead') this.setAlpha(time < this.invulnerableUntil && Math.floor(time / 70) % 2 ? 0.4 : 1);
-    if (this.bossState !== 'jumpPrep' && this.bossState !== 'dead') this.setScale(1);
+    if (this.bossState !== 'jumpPrep' && this.bossState !== 'dead') this.setScale(CHAR_SCALE);
     this.setFlipX(this.facing === -1);
     if (this.enraged && this.bossState !== 'shakePrep' && !this.isTinted) this.setTint(0xff9a9a);
   }
@@ -291,7 +292,7 @@ export class Boss extends Phaser.Physics.Arcade.Sprite {
     const disc = vy * vy + 2 * g * dy;
     const t = disc > 0 ? (-vy + Math.sqrt(disc)) / g : -vy / g;
     const vx = Phaser.Math.Clamp((tb.center.x - this.body.center.x) / t, -520, 520);
-    this.setScale(1);
+    this.setScale(CHAR_SCALE);
     this.setVelocity(vx, vy);
     this.airborne = false;
     this.bossState = 'jump';

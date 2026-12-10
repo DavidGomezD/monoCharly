@@ -1,6 +1,6 @@
 import Phaser from 'phaser';
 import { animKey } from '../assets';
-import { FONT } from '../constants';
+import { FONT, CHAR_SCALE } from '../constants';
 import { THEME } from '../theme';
 import { playIfExists } from './spriteUtils';
 import { playSfx } from '../systems/sfx';
@@ -49,7 +49,7 @@ export class Hunter extends Phaser.Physics.Arcade.Sprite {
 
     // Entrada: aparece creciendo
     this.setScale(0);
-    scene.tweens.add({ targets: this, scale: 1, duration: 300, ease: 'Back.easeOut' });
+    scene.tweens.add({ targets: this, scale: CHAR_SCALE, duration: 300, ease: 'Back.easeOut' });
   }
 
   update(time: number, delta: number) {
@@ -128,6 +128,6 @@ export class Hunter extends Phaser.Physics.Arcade.Sprite {
       onComplete: () => text.destroy()
     });
     // Sacudida del ladrido: se aplasta tantito y regresa
-    this.scene.tweens.add({ targets: this, scaleY: 0.8, scaleX: 1.15, duration: 70, yoyo: true });
+    this.scene.tweens.add({ targets: this, scaleY: 0.8 * CHAR_SCALE, scaleX: 1.15 * CHAR_SCALE, duration: 70, yoyo: true });
   }
 }

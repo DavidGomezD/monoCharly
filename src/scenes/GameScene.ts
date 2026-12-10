@@ -167,7 +167,7 @@ export class GameScene extends Phaser.Scene {
       keyboard.resetKeys();
       this.pad = new PadButtons(this); // que el START con el que cerraste la pausa no la vuelva a abrir
       this.player.reloadControls();
-      this.powerUps.refreshHud(); // por si cambiaron las teclas de los consumibles
+      this.powerUps.refreshHud();
       duckMusic(this, false); // volumen normal al volver
     };
     this.events.on(Phaser.Scenes.Events.RESUME, onResume);
@@ -234,12 +234,17 @@ export class GameScene extends Phaser.Scene {
       const time = this.gameTime;
       const enemy = enemyObj as Enemy;
       if (!enemy.isHarmful) return;
-      // Con pescado: el aroma lo manda volando
+      // Con el aroma del pescado activo: lo manda volando
       if (this.powerUps.shieldActive) {
         enemy.blowAway(enemy.x < this.player.x ? -1 : 1);
         return;
       }
       if (this.gameOver || this.player.isInvulnerable(time)) return;
+      // Pescado de reserva: se lo come en automático y no pierde la vida
+      if (this.powerUps.fishSave()) {
+        enemy.blowAway(enemy.x < this.player.x ? -1 : 1);
+        return;
+      }
       this.cameras.main.shake(150, 0.01);
       this.loseLife(time);
     });
@@ -300,6 +305,7 @@ export class GameScene extends Phaser.Scene {
     const hurtPlayer = () => {
       const time = this.gameTime;
       if (this.gameOver || this.levelDone || this.player.isInvulnerable(time)) return;
+      if (this.powerUps.fishSave()) return; // el pescado de reserva lo salva
       this.cameras.main.shake(150, 0.01);
       this.loseLife(time);
     };
@@ -383,6 +389,10 @@ export class GameScene extends Phaser.Scene {
         return;
       }
       if (this.gameOver || this.levelDone || this.player.isInvulnerable(time)) return;
+      if (this.powerUps.fishSave()) {
+        this.hunter?.repel(time, this.player.x);
+        return;
+      }
       this.cameras.main.shake(150, 0.01);
       this.loseLife(time);
     });
@@ -489,6 +499,7 @@ export class GameScene extends Phaser.Scene {
     if (this.boss && this.boss.isAlive) return; // nivel de jefe: se gana derrotándolo
 
     this.levelDone = true;
+    this.player.celebrate();
     playSfx(this, 'sfx-level');
     this.hunter?.leave(); // nivel limpio: el chihuahua se va corriendo
     const nextLevel = (this.registry.get(REG.LEVEL) as number) + 1;

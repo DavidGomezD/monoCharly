@@ -1,9 +1,7 @@
 import Phaser from 'phaser';
 import { FONT, REG } from '../constants';
-import { Action, getBindings, keyName } from '../input/controls';
 import { playSfx } from '../systems/sfx';
 import { addItemGlow, syncItemGlow } from '../systems/itemGlow';
-import { isTouchConsole } from '../mobile/touchConsole';
 import type { Player } from './Player';
 
 // CONSUMIBLES (power-ups) que sueltan los perros arrollados por una bola.
@@ -13,32 +11,34 @@ import type { Player } from './Player';
 //   "Racha de mala suerte": si arrollas PITY_DOGS perros seguidos sin que caiga
 //   nada, el siguiente suelta uno seguro (así nunca pasas mucho tiempo sin nada).
 //
-//   Guardables (hasta 3 de cada uno; se usan con su tecla, configurable en la pausa):
-//     refresco  [Q]  corres 1.5x durante 6 s
-//     pescado   [W]  el aroma te protege 7 s: el perro que te toque sale volando
-//     chicle    [E]  pega a TODOS los perros: inmóviles 3 s (al jefe no le hace nada)
-//   Instantáneo:
-//     pierna de pollo: +1 vida al recogerla (solo en combos de 4 o más)
+//   NINGUNO usa botón: todo se activa solo, como las pociones de Snow Bros.
+//     refresco        al recogerlo: corres 1.5x durante 6 s (otro refresco reinicia el tiempo)
+//     chicle          al recogerlo: pega a TODOS los perros, inmóviles 3 s (al jefe no le hace nada)
+//     pescado         se GUARDA (hasta 3) como escudo de reserva: si algo te va a quitar
+//                     una vida, te comes un pescado en automático y el aroma te protege
+//                     unos segundos (el perro que te toque sale volando)
+//     pierna de pollo al recogerla: +1 vida (solo en combos de 4 o más)
 //
-// Lo guardado vive en el registry (REG.ITEMS): se conserva entre niveles.
-// La escena solo llama tryDrop(), update() y pregunta shieldActive; los efectos
-// que tocan a los perros los pide con "hooks" (callbacks), igual que el jefe.
+// Los pescados guardados viven en el registry (REG.ITEMS): se conservan entre niveles.
+// La escena llama tryDrop(), update(), pregunta shieldActive y, antes de quitar una
+// vida, fishSave(). Los efectos que tocan a los perros los pide con "hooks".
 
 export type ItemKind = 'soda' | 'fish' | 'gum' | 'chicken';
 type Storable = Exclude<ItemKind, 'chicken'>;
 
 interface StorableDef {
-  action: Action;     // qué acción (tecla) lo usa
   duration: number;   // ms que dura el efecto (0 = instantáneo)
   glow: number;       // color del brillo en el piso y de su barra
   pickup: string;     // texto al recogerlo
 }
 
 const DEFS: Record<Storable, StorableDef> = {
-  soda: { action: 'boost', duration: 6000, glow: 0x4fc3ff, pickup: '¡REFRESCO!' },
-  fish: { action: 'shield', duration: 7000, glow: 0x7dff8a, pickup: '¡PESCADO!' },
-  gum: { action: 'gum', duration: 0, glow: 0xff7ad9, pickup: '¡CHICLE!' }
+  soda: { duration: 6000, glow: 0x4fc3ff, pickup: '¡REFRESCO!' },
+  fish: { duration: 4000, glow: 0x7dff8a, pickup: '¡PESCADO DE RESERVA!' },
+  gum: { duration: 0, glow: 0xff7ad9, pickup: '¡CHICLE!' }
 };
+// En el HUD solo se muestran los que duran: el pescado (con cuántos guardas) y el refresco
+const HUD_KINDS: Storable[] = ['fish', 'soda'];
 const STORABLE: Storable[] = ['soda', 'fish', 'gum'];
 
 export type Inventory = Record<Storable, number>;
@@ -72,7 +72,7 @@ export class PowerUps {
   private dogsWithoutItem = 0;          // para la "racha de mala suerte"
   private nextTrailAt = 0;
   private nextStinkAt = 0;
-  private readonly slots = {} as Record<Storable, {
+  private readonly slots = {} as Record<'fish' | 'soda', {
     icon: Phaser.GameObjects.Image;
     label: Phaser.GameObjects.Text;
     barBack: Phaser.GameObjects.Rectangle;
@@ -110,6 +110,17 @@ export class PowerUps {
 
   get shieldActive() {
     return this.isActive('fish');
+  }
+
+  // La escena lo llama JUSTO antes de quitar una vida. Si traes pescado, te lo comes
+  // en automático: no pierdes la vida y quedas protegido unos segundos.
+  // Devuelve true si el pescado te salvó.
+  fishSave(): boolean {
+    if (this.inventory.fish <= 0) return false;
+    this.setCount('fish', -1);
+    this.use('fish', this.now);
+    this.scene.cameras.main.flash(120, 125, 255, 138);
+    return true;
   }
 
   // ---------- soltar ----------
@@ -151,11 +162,6 @@ export class PowerUps {
       if (s.active) syncItemGlow(s); // el halo sigue al consumible
     }
 
-    // Usar con su tecla (una por pulsación; si ya está activo, no gasta otro)
-    for (const kind of STORABLE) {
-      if (this.player.justPressed(DEFS[kind].action) && this.inventory[kind] > 0 && !this.isActive(kind)) this.use(kind, time);
-    }
-
     // Efectos que terminan
     if (this.player.speedBoost !== 1 && !this.isActive('soda')) this.player.speedBoost = 1;
 
@@ -189,18 +195,25 @@ export class PowerUps {
       }
       return;
     }
-    if (this.inventory[kind] >= PowerUps.MAX_STORED) {
-      this.hooks.addScore(PowerUps.FULL_BONUS);
-      this.floatText(x, y - 10, `+${PowerUps.FULL_BONUS}`, this.css(DEFS[kind].glow));
+    // Refresco y chicle: se activan en ese momento
+    if (kind !== 'fish') {
+      this.use(kind, this.now);
+      if (kind === 'soda') this.scene.tweens.add({ targets: this.slots.soda.icon, scale: 1.6, duration: 120, yoyo: true });
       return;
     }
-    this.setCount(kind, 1);
-    this.floatText(x, y - 10, DEFS[kind].pickup, this.css(DEFS[kind].glow));
-    this.scene.tweens.add({ targets: this.slots[kind].icon, scale: 1.6, duration: 120, yoyo: true });
+    // Pescado: se guarda como escudo de reserva
+    if (this.inventory.fish >= PowerUps.MAX_STORED) {
+      this.hooks.addScore(PowerUps.FULL_BONUS);
+      this.floatText(x, y - 10, `+${PowerUps.FULL_BONUS}`, this.css(DEFS.fish.glow));
+      return;
+    }
+    this.setCount('fish', 1);
+    this.floatText(x, y - 10, DEFS.fish.pickup, this.css(DEFS.fish.glow));
+    this.scene.tweens.add({ targets: this.slots.fish.icon, scale: 1.6, duration: 120, yoyo: true });
   }
 
+  // Aplica el efecto (el pescado ya se descontó en fishSave)
   private use(kind: Storable, time: number) {
-    this.setCount(kind, -1);
     const p = this.player;
     switch (kind) {
       case 'soda':
@@ -212,7 +225,7 @@ export class PowerUps {
       case 'fish':
         this.activeUntil.fish = time + DEFS.fish.duration;
         playSfx(this.scene, 'sfx-throw');
-        this.floatText(p.x, p.y - 40, '¡ÑAM! ¡PUAJ!', this.css(DEFS.fish.glow));
+        this.floatText(p.x, p.y - 40, '¡TE SALVÓ EL PESCADO!', this.css(DEFS.fish.glow));
         break;
       case 'gum': {
         // Charly hace una bomba de chicle que revienta... y salpica a todos los perros
@@ -279,12 +292,12 @@ export class PowerUps {
     return `#${color.toString(16).padStart(6, '0')}`;
   }
 
-  // ---------- HUD: tres casillas junto a las vidas ----------
-  //   [icono] x1 Q        [icono] x0 W        [icono] x2 E
-  //   [====barra====]     (solo mientras el efecto está activo)
+  // ---------- HUD: junto a las vidas ----------
+  //   [pescado] x2        [refresco]          <- el refresco solo aparece mientras dura
+  //   [==barra==]         [==barra==]         <- barras solo mientras el efecto está activo
 
   private buildHud() {
-    STORABLE.forEach((kind, i) => {
+    HUD_KINDS.forEach((kind, i) => {
       const x = 246 + i * 88;
       const icon = this.scene.add.image(x, 48, `item-${kind}`).setDepth(100);
       const label = this.scene.add
@@ -293,24 +306,27 @@ export class PowerUps {
         .setDepth(100);
       const barBack = this.scene.add.rectangle(x - 10, 64, PowerUps.BAR_W + 4, 8, 0x000000, 0.8).setOrigin(0, 0.5).setDepth(100);
       const bar = this.scene.add.rectangle(x - 8, 64, PowerUps.BAR_W, 4, DEFS[kind].glow).setOrigin(0, 0.5).setDepth(100);
-      this.slots[kind] = { icon, label, barBack, bar };
+      this.slots[kind as 'fish' | 'soda'] = { icon, label, barBack, bar };
     });
     this.refreshHud();
   }
 
-  // Lo llama también la escena al volver de la pausa (por si cambiaron las teclas)
   refreshHud() {
-    const inv = this.inventory;
-    const bindings = getBindings();
-    for (const kind of STORABLE) {
-      const s = this.slots[kind];
+    const fish = this.inventory.fish;
+    for (const kind of HUD_KINDS) {
+      const s = this.slots[kind as 'fish' | 'soda'];
       const def = DEFS[kind];
-      // En móvil sin la letra de la tecla: se usa con su botón de la consola
-      s.label.setText(isTouchConsole() ? `x${inv[kind]}` : `x${inv[kind]} ${keyName(bindings[def.action])}`);
       const active = this.isActive(kind);
-      const dim = inv[kind] > 0 || active ? 1 : 0.35;
-      s.icon.setAlpha(dim);
-      s.label.setAlpha(dim);
+      if (kind === 'fish') {
+        s.label.setText(`x${fish}`);
+        const dim = fish > 0 || active ? 1 : 0.35;
+        s.icon.setAlpha(dim);
+        s.label.setAlpha(dim);
+      } else {
+        // refresco: visible solo mientras corre el efecto
+        s.icon.setVisible(active);
+        s.label.setVisible(false);
+      }
       const ratio = active && def.duration > 0 ? (this.activeUntil[kind] - this.now) / def.duration : 0;
       s.barBack.setVisible(ratio > 0);
       s.bar.setVisible(ratio > 0);

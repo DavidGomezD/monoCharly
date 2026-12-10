@@ -44,6 +44,12 @@ export const FONT_TITLE = '"Press Start 2P", monospace';
 // Tamaño de las CAJAS DE COLISIÓN (px). No dependen del dibujo: si mañana
 // el sprite real mide 48x48, la física sigue usando estas medidas
 // (así el arte nuevo no cambia cómo se juega).
+// TAMAÑO DE LOS PERSONAJES en pantalla (mono, perros, jefe, chihuahua y el lodo).
+// Se aplica como escala del sprite: Arcade Physics escala la caja de colisión
+// junto con el dibujo, así que BODY sigue en medidas "de la hoja" (sin escalar).
+// 1 = tamaño original; 1.2 = 20 % más grandes (se ven mejor en celular).
+export const CHAR_SCALE = 1.2;
+
 export const BODY = {
   PLAYER: { width: 36, height: 42 },
   ENEMY: { width: 34, height: 34 },
