@@ -247,12 +247,12 @@ body.consola-activa #game::after {
    entre los dos botones = mitad de la pantalla). Sin botones de consumibles:
    se activan solos al recogerlos.
    Filas 1fr | B | A | 1fr: los dos huecos iguales centran la pareja.
-   El hueco entre filas deja lugar a las etiquetas para que no se encimen. */
+   Sin etiquetas debajo de los botones: el hueco solo los separa un poco. */
 .mando-der {
   display: grid;
   grid-template-rows: minmax(0, 1fr) auto auto minmax(0, 1fr);
   justify-items: center;
-  gap: calc(clamp(7px, 1.4vmin, 11px) * 1.5 + 14px);
+  gap: clamp(10px, 3vmin, 20px);
   /* mismo relleno arriba y abajo para que A quede centrado de verdad */
   padding-top: calc(var(--mini) + clamp(14px, 3vmin, 28px));
   padding-bottom: calc(var(--mini) + clamp(14px, 3vmin, 28px));

@@ -1,13 +1,12 @@
-import type Phaser from 'phaser';
 import { Capacitor } from '@capacitor/core';
-import { REG } from '../constants';
 import './console.css';
 
 // CONSOLA TÁCTIL (versión móvil)
 // En celular/tableta el juego se dibuja DENTRO de una consola portátil moderna hecha
 // con HTML y CSS: pantalla grande al centro y dos "mandos" a los lados.
 //   Izquierdo: stick (moverse / menús) y − (SELECT: top 10)
-//   Derecho:   A (saltar), B (lodo), 3 consumibles y + (START: pausa)
+//   Derecho:   B (lodo), A (saltar) y + (START: pausa)
+//   Los consumibles no tienen botón: se activan solos al recogerlos.
 //
 // ¿Por qué HTML y no botones de Phaser? Porque así los botones viven FUERA del
 // canvas: no tapan el juego, no hay que tocar ninguna escena y el CSS hace el
@@ -22,8 +21,7 @@ import './console.css';
 export type TouchButton =
   | 'up' | 'down' | 'left' | 'right'   // stick (funciona como cruceta digital)
   | 'a' | 'b'                          // saltar / lodo
-  | 'start' | 'select'                 // pausa / top 10
-  | 'soda' | 'fish' | 'gum';           // consumibles
+  | 'start' | 'select';                // pausa / top 10
 
 // ---------- ¿Se usa la consola? ----------
 // - En la APK (Capacitor) siempre.
@@ -77,14 +75,9 @@ export function mountTouchConsole() {
 
     <div class="mando mando-der">
       <button class="mini" data-btn="start" aria-label="Start: pausa"><span>+</span><small>PAUSA</small></button>
-      <!-- En columna: B arriba (lodo), A al CENTRO (saltar) y los consumibles abajo -->
-      <button class="boton-redondo b" data-btn="b"><span>B</span><small>LODO</small></button>
-      <button class="boton-redondo a" data-btn="a"><span>A</span><small>SALTAR</small></button>
-      <div class="consumibles">
-        ${item('soda', 'item-soda', 'Refresco')}
-        ${item('fish', 'item-fish', 'Pescado')}
-        ${item('gum', 'item-gum', 'Chicle')}
-      </div>
+      <!-- En columna: B arriba (lodo) y A abajo (saltar); la pareja queda centrada -->
+      <button class="boton-redondo b" data-btn="b" aria-label="B: lanzar lodo"><span>B</span></button>
+      <button class="boton-redondo a" data-btn="a" aria-label="A: saltar"><span>A</span></button>
     </div>
 
     <div class="girar">Gira tu dispositivo 🔄</div>
@@ -96,32 +89,6 @@ export function mountTouchConsole() {
   root.querySelector('.marco')!.prepend(game);
 
   listenPointers(root);
-}
-
-function item(id: TouchButton, sprite: string, label: string) {
-  return `
-    <button class="consumible vacio" data-btn="${id}" aria-label="${label}">
-      <img src="assets/sprites/${sprite}.png" alt="" draggable="false" />
-      <b class="contador">0</b>
-    </button>`;
-}
-
-// Contadores de consumibles: escucha el registry del juego (REG.ITEMS),
-// el mismo "store" que usa PowerUps. Así el botón se apaga si no tienes ese consumible.
-export function connectTouchConsole(game: Phaser.Game) {
-  const refresh = (_parent: unknown, key: string, value: unknown) => {
-    if (key !== REG.ITEMS) return;
-    const inv = (value ?? {}) as Partial<Record<'soda' | 'fish' | 'gum', number>>;
-    for (const id of ['soda', 'fish', 'gum'] as const) {
-      const button = document.querySelector<HTMLElement>(`.consumible[data-btn="${id}"]`);
-      if (!button) continue;
-      const count = inv[id] ?? 0;
-      button.querySelector('.contador')!.textContent = String(count);
-      button.classList.toggle('vacio', count <= 0);
-    }
-  };
-  game.registry.events.on('setdata', refresh);
-  game.registry.events.on('changedata', refresh);
 }
 
 // ---------- Multitouch ----------
