@@ -67,7 +67,7 @@ const dogAnims: AnimDef[] = [
 
 export const SPRITESHEETS: SpriteSheetAsset[] = [
   {
-    // Hoja real: 28 cuadros de 72x64 en una fila.
+    // Hoja real: 46 cuadros de 72x64 en una fila.
     // Versión 4: poses nuevas de Nano Banana (docs/arte/mono-v4-*.jpg) recortadas del verde,
     // escaladas para que la cabeza mida lo mismo en todas, alineadas por la banda roja
     // (centro del cuadro) y los pies (borde de abajo), con contorno oscuro de 1 px.
@@ -76,6 +76,7 @@ export const SPRITESHEETS: SpriteSheetAsset[] = [
     //   12    agachado (aterrizaje) · 13-14 subiendo · 15-16 cayendo
     //   17-19 patada · 20-21 golpeado · 22-24 victoria
     //   25-27 lanzar (de la hoja v3)
+    //   28-31 quieto con tapa · 32-39 caminar con tapa · 40-42 saltar/caer con tapa · 43-45 lanzar la tapa
     // Es más ancho que alto porque la cola (izquierda) y el brazo al lanzar
     // (derecha) sobresalen; la caja de colisión sigue siendo BODY.PLAYER (36x42).
     key: 'monkey',
@@ -95,7 +96,13 @@ export const SPRITESHEETS: SpriteSheetAsset[] = [
       { name: 'kick', frames: range(17, 19), frameRate: 15, repeat: 0 },
       // 2 cuadros a 5 fps = 400 ms = Player.HURT_ANIM_TIME
       { name: 'hurt', frames: [20, 21], frameRate: 5, repeat: 0 },
-      { name: 'victory', frames: [22, 23, 24, 23], frameRate: 6, repeat: -1 }
+      { name: 'victory', frames: [22, 23, 24, 23], frameRate: 6, repeat: -1 },
+      // CON TAPA DE BOTE (docs/arte/mono-tapa-*.jpg): se usan mientras la carga
+      { name: 'idle-lid', frames: [28, 29, 28, 30, 28, 29, 28, 31], frameRate: 5, repeat: -1 },
+      { name: 'walk-lid', frames: range(32, 39), frameRate: 14, repeat: -1 },
+      { name: 'jump-lid', frames: [40, 41], frameRate: 10, repeat: 0 },
+      { name: 'fall-lid', frames: [42], frameRate: 1, repeat: 0 },
+      { name: 'throw-lid', frames: range(43, 45), frameRate: 15, repeat: 0 }
     ]
   },
   { key: 'dog-terrier', file: 'assets/sprites/dog-terrier.png', ...DOG_FRAME, enabled: true, anims: dogAnims },
@@ -119,6 +126,17 @@ export const SPRITESHEETS: SpriteSheetAsset[] = [
     frameHeight: 14,
     enabled: true,
     anims: [{ name: 'spin', frames: range(0, 3), frameRate: 14, repeat: -1 }]
+  },
+  {
+    // Tapa de bote en manos del mono (docs/arte/tapa-original.jpg). 4 cuadros de 40x40:
+    // 0 en reposo · 1 inclinada (cargada a la cintura) · 2 de canto y 3 de frente (girando al volar).
+    // Las tapas SOBRE los botes son recortes del fondo (can-lid-1/2), para que combinen con la pintura.
+    key: 'trash-lid',
+    file: 'assets/sprites/trash-lid.png',
+    frameWidth: 40,
+    frameHeight: 40,
+    enabled: true,
+    anims: []
   },
   {
     // JEFE: dóberman con collar de púas. Hoja de 10 cuadros (5x2) mirando a la derecha:
@@ -158,6 +176,10 @@ export const IMAGES: ImageAsset[] = [
   { key: 'gum-blob', file: 'assets/sprites/gum-blob.png', enabled: true },          // 29x14 chicle pegado bajo un perro
   { key: 'cookie', file: 'assets/sprites/cookie.png', enabled: true },          // 18x18 galleta de premio
   { key: 'background-lit', file: 'assets/backgrounds/alley-lit.png', enabled: true }, // la misma con ventanas prendidas (src/art/alleyBackground.ts)
+  // Tapas de los 2 botes de basura del fondo (recortadas de la imagen original; en alley.png
+  // los botes quedaron ABIERTOS). Se pueden tomar y lanzar: ver objects/TrashLids.ts
+  { key: 'can-lid-1', file: 'assets/sprites/can-lid-1.png', enabled: true },
+  { key: 'can-lid-2', file: 'assets/sprites/can-lid-2.png', enabled: true },
   { key: 'life-icon', file: 'assets/sprites/life-icon.png', enabled: true },    // 16x16 cara de mono (de la hoja del mono)
   // Introducción: el carrito de Charly (mirando a la derecha, ventana transparente)
   { key: 'car', file: 'assets/sprites/car.png', enabled: true },                // 168x69, sin llantas ni defensa (docs/arte/carro-original.jpg)

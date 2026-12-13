@@ -1,6 +1,6 @@
 import Phaser from 'phaser';
 import { animKey } from '../assets';
-import { BODY, CHAR_SCALE } from '../constants';
+import { BODY, CHAR_SCALE, FONT } from '../constants';
 import { DogBreed, THEME } from '../theme';
 import { fitBody, placeOnFeet, playIfExists } from './spriteUtils';
 import { playSfx } from '../systems/sfx';
@@ -8,7 +8,7 @@ import { playSfx } from '../systems/sfx';
 // El enemigo: un perro callejero de raza al azar.
 // Estados (una "máquina de estados"):
 //   walk    -> camina; puede tener algo de lodo encima (0..MAX_MUD-1)
-//   frozen  -> atrapado en una bola de lodo SÓLIDA: se puede pisar y empujar; con Z sale rodando
+//   frozen  -> atrapado en una bola de lodo SÓLIDA: se puede pisar y empujar; con la tecla de lodo (ESPACIO) sale rodando
 //   rolling -> rueda, rebota en paredes y elimina a otros enemigos
 //   dead    -> derrotado (se anima y desaparece)
 // ('frozen' es el nombre de la MECÁNICA: el perro queda inmóvil dentro de la bola.)
@@ -58,6 +58,8 @@ export class Enemy extends Phaser.Physics.Arcade.Sprite {
   private pushedUntil = 0;
   private angryUntil = 0;
   private stuckUntil = 0;   // chicle: inmóvil hasta este momento
+  private stunUntil = 0;    // tapa de bote: aturdido (quieto y sin hacer daño) hasta este momento
+  private stars?: Phaser.GameObjects.Text;
   private gumBlob?: Phaser.GameObjects.Image;   // mientras time < angryUntil, corre y se pone rojo
   private tintedAngry = false;
   // Multiplicador de velocidad al caminar (vuelta 2, 3...). Se recibe en el
@@ -91,7 +93,7 @@ export class Enemy extends Phaser.Physics.Arcade.Sprite {
 
   // Solo hace daño si camina sin nada de lodo encima
   get isHarmful() {
-    return this.state === 'walk' && this.mud === 0;
+    return this.state === 'walk' && this.mud === 0 && !this.stars; // aturdido no muerde
   }
 
   // Lo llama el grupo automáticamente (runChildUpdate: true) en cada frame.
@@ -116,6 +118,15 @@ export class Enemy extends Phaser.Physics.Arcade.Sprite {
       return;
     }
     if (this.gumBlob) this.unstick();
+
+    // Aturdido por una tapa de bote: quieto, con estrellitas girando
+    if (time < this.stunUntil) {
+      this.setVelocityX(0);
+      this.anims.pause();
+      this.stars?.setPosition(this.x, this.body.top - 2).setAngle(Math.sin(time / 120) * 15);
+      return;
+    }
+    if (this.stars) this.clearStun();
 
     if (this.nextDecisionAt < 0) this.nextDecisionAt = time + Phaser.Math.Between(1500, 3000);
     // El lodo se seca y se cae poco a poco si dejan de dispararle
@@ -231,7 +242,7 @@ export class Enemy extends Phaser.Physics.Arcade.Sprite {
     this.pushedUntil = time + 60; // ~4 frames de margen
   }
 
-  // El jugador la pateó (Z estando pegado a ella)
+  // El jugador la pateó (tecla de lodo estando pegado a ella)
   kick(direction: 1 | -1) {
     if (this.state !== 'frozen') return;
     this.state = 'rolling';
@@ -246,6 +257,7 @@ export class Enemy extends Phaser.Physics.Arcade.Sprite {
   // byBall = false -> ERA la bola y terminó de rodar
   defeat(byBall = false) {
     if (this.state === 'dead') return;
+    if (this.stars) this.clearStun();
     const wasRolling = this.state === 'rolling';
     this.unstick();
     this.state = 'dead';
@@ -285,6 +297,29 @@ export class Enemy extends Phaser.Physics.Arcade.Sprite {
     return true;
   }
 
+  // Tapa de bote: queda aturdido unos segundos (solo si está caminando)
+  stun(time: number, ms: number): boolean {
+    if (this.state !== 'walk') return false;
+    this.stunUntil = time + ms;
+    this.angryUntil = 0;
+    this.setAngryLook(false);
+    this.setVelocityX(0);
+    if (!this.stars) {
+      this.stars = this.scene.add
+        .text(this.x, this.body.top - 2, '★ ★ ★', { fontFamily: FONT, fontSize: '14px', color: '#ffe066', stroke: '#3a1d0a', strokeThickness: 3 })
+        .setOrigin(0.5, 1)
+        .setDepth(this.depth + 1);
+    }
+    return true;
+  }
+
+  private clearStun() {
+    this.stunUntil = 0;
+    this.stars?.destroy();
+    this.stars = undefined;
+    this.anims.resume();
+  }
+
   private unstick() {
     this.stuckUntil = 0;
     this.anims.resume();
@@ -295,6 +330,7 @@ export class Enemy extends Phaser.Physics.Arcade.Sprite {
   // Pescado: el aroma lo manda volando lejos (cuenta como derrotado)
   blowAway(direction: 1 | -1) {
     if (this.state === 'dead') return;
+    if (this.stars) this.clearStun();
     this.unstick();
     this.state = 'dead';
     this.emit('defeated', true);
@@ -317,6 +353,7 @@ export class Enemy extends Phaser.Physics.Arcade.Sprite {
 
   private freeze(time: number) {
     this.unstick();
+    if (this.stars) this.clearStun();
     this.state = 'frozen';
     this.angryUntil = 0;
     this.setAngryLook(false);

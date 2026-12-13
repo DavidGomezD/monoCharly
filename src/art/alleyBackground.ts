@@ -21,14 +21,34 @@ const WINDOWS = [
 ];
 const LAMP = { x: 758, y: 324 }; // centro de la luz del farol
 
-export function addAlleyBackground(scene: Phaser.Scene) {
+// Tapas de los dos botes metálicos: esquina de arriba a la izquierda de cada recorte.
+// En alley.png los botes están ABIERTOS; estas tapas van encima exactamente donde estaban,
+// así el fondo se ve igual hasta que el mono toma una (ver objects/TrashLids.ts).
+const CAN_LIDS = [
+  { key: 'can-lid-1', x: 365, y: 565 },
+  { key: 'can-lid-2', x: 399, y: 561 }
+];
+
+export function addAlleyBackground(scene: Phaser.Scene): { lids: Phaser.GameObjects.Image[] } {
   scene.add.image(0, 0, 'background').setOrigin(0, 0);
+  const lids = addCanLids(scene);
 
   // Con el fondo provisional (dibujado con código) no hay ventanas que animar
-  if (!scene.textures.exists('background-lit')) return;
+  if (!scene.textures.exists('background-lit')) return { lids };
 
   WINDOWS.forEach((w) => addWindow(scene, w));
   addLampGlow(scene);
+  return { lids };
+}
+
+function addCanLids(scene: Phaser.Scene) {
+  return CAN_LIDS.filter((l) => scene.textures.exists(l.key)).map((l) => {
+    // Filtro suave: en la mano del mono se ven más grandes (x1.5)
+    scene.textures.get(l.key).setFilter(Phaser.Textures.FilterMode.LINEAR);
+    const img = scene.add.image(l.x, l.y, l.key).setOrigin(0, 0);
+    // Origen al centro (lo que usa TrashLids), sin moverla de lugar
+    return img.setOrigin(0.5, 0.5).setPosition(l.x + img.width / 2, l.y + img.height / 2);
+  });
 }
 
 function addWindow(scene: Phaser.Scene, w: { x: number; y: number; w: number; h: number }) {

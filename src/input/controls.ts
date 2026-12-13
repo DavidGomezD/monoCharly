@@ -25,7 +25,7 @@ export const DEFAULT_BINDINGS: Record<Action, number> = {
   left: K.LEFT,
   right: K.RIGHT,
   jump: K.UP,
-  shoot: K.Z
+  shoot: K.SPACE   // lanzar lodo / patear (antes Z)
 };
 
 // Pausa: fijas, no configurables (así nunca te quedas sin poder abrir el menú)
@@ -33,7 +33,9 @@ export const PAUSE_KEYS: number[] = [K.P, K.ESC];
 // Reservadas para menús: no se pueden asignar a una acción
 export const RESERVED_KEYS: number[] = [K.P, K.ESC, K.ENTER];
 
-const STORAGE_KEY = 'practicaPhaser.controls';
+// v2: al cambiar el disparo por defecto a ESPACIO, la configuración guardada
+// anterior (con Z) se ignora una vez y todos arrancan con los nuevos controles.
+const STORAGE_KEY = 'practicaPhaser.controls.v2';
 
 export function getBindings(): Record<Action, number> {
   const bindings = { ...DEFAULT_BINDINGS };

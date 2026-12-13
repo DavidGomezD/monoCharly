@@ -1,5 +1,6 @@
 import Phaser from 'phaser';
 import { Player } from '../objects/Player';
+import { TrashLids } from '../objects/TrashLids';
 import { Enemy } from '../objects/Enemy';
 import { FONT, POINTS, REG, START_LIVES } from '../constants';
 import { getLevel, LevelInfo } from '../levels';
@@ -61,6 +62,7 @@ export class GameScene extends Phaser.Scene {
   // de una pausa larga la bola "ya habría escapado", la invulnerabilidad "ya
   // habría terminado", etc.
   private gameTime = 0;
+  private lids!: TrashLids;
 
   constructor() {
     super('GameScene');
@@ -87,7 +89,7 @@ export class GameScene extends Phaser.Scene {
     this.highScore = getHighScore();
 
     // --- Fondo (callejón). Primero = queda atrás de todo ---
-    addAlleyBackground(this); // con ventanas y farol animados
+    const alley = addAlleyBackground(this); // con ventanas y farol animados (y las tapas de los botes)
 
     // --- Nivel (datos -> objetos) ---
     this.level = getLevel(this.registry.get(REG.LEVEL) as number);
@@ -109,7 +111,13 @@ export class GameScene extends Phaser.Scene {
     this.enemies = this.builder.createEnemies(this.level.speedMultiplier);
     for (const obj of this.enemies.getChildren()) this.hookEnemy(obj as Enemy);
 
-    this.physics.add.collider(this.player, platforms);
+    // Tapas de los botes de basura: se toman y se lanzan con la tecla de lodo
+    this.lids = new TrashLids(this, this.player, this.enemies, alley.lids);
+    this.player.onLidAction = (justPressed) => this.lids.lidAction(justPressed);
+
+    // Con ↓ el mono atraviesa la plataforma en la que está (menos el piso de la calle)
+    this.physics.add.collider(this.player, platforms, undefined, (_player, platform) =>
+      !(this.player.isDroppingThrough(this.gameTime) && !(platform as Phaser.GameObjects.GameObject).getData('floor')));
     this.physics.add.collider(this.enemies, platforms);
     // Galletas de premio (las sueltan los perros arrollados por una bola)
     this.cookies = new Cookies(this, platforms, this.player, (value) => this.addScore(value));
@@ -143,6 +151,7 @@ export class GameScene extends Phaser.Scene {
     const now = this.gameTime;
     this.player.update(now);
     this.cookies.update(now);
+    this.lids.update(now);
     this.powerUps.update(now);
     this.updateTimer(now, delta);
     this.boss?.update(now);
@@ -408,7 +417,7 @@ export class GameScene extends Phaser.Scene {
     this.powerUps.tryDrop(victim.x, victim.y - 10, ball, ball.combo, this.gameTime);
   }
 
-  // Patada: el jugador presionó Z. Si tiene una bola de lodo pegada enfrente
+  // Patada: el jugador presionó la tecla de lodo (ESPACIO por defecto). Si tiene una bola de lodo pegada enfrente
   // (a la misma altura, del lado al que mira), sale rodando y NO se dispara.
   private tryKick(facing: 1 | -1): boolean {
     const p = this.player.body;
@@ -466,6 +475,7 @@ export class GameScene extends Phaser.Scene {
 
   private loseLife(time: number) {
     playSfx(this, 'sfx-hurt');
+    this.lids.drop(); // si cargaba una tapa, se le cae
     this.registry.inc(REG.LIVES, -1);
     this.refreshHud();
 

@@ -45,7 +45,7 @@ export class IntroScene extends CutsceneScene {
 
     // Escenario: el callejón y el piso
     addAlleyBackground(this);
-    this.add.tileSprite(0, FLOOR_Y, width, 24, 'platform').setOrigin(0, 0);
+    // Sin tabla de piso: los personajes se paran en la banqueta del fondo (igual que en el juego)
 
     this.buildCar(-140);
     this.buildDogs();

@@ -21,7 +21,8 @@ import './console.css';
 export type TouchButton =
   | 'up' | 'down' | 'left' | 'right'   // stick (funciona como cruceta digital)
   | 'a' | 'b'                          // saltar / lodo
-  | 'start' | 'select';                // pausa / top 10
+  | 'start' | 'select'                 // pausa / top 10
+  | 'drop';                            // stick MUY abajo: bajar de la plataforma
 
 // ---------- ¿Se usa la consola? ----------
 // - En la APK (Capacitor) siempre.
@@ -197,6 +198,9 @@ function dpadDirections(dpad: HTMLElement, x: number, y: number): TouchButton[] 
   // Una dirección "cuenta" si domina; la otra solo si el dedo va bien en diagonal
   if (Math.abs(dx) >= Math.abs(dy) * 0.5) dirs.push(dx < 0 ? 'left' : 'right');
   if (Math.abs(dy) >= Math.abs(dx) * 0.5) dirs.push(dy < 0 ? 'up' : 'down');
+  // Bajar de la plataforma: solo con el stick casi vertical y bien jalado,
+  // para que no se active sin querer al caminar en diagonal.
+  if (dy > 0.6 && Math.abs(dx) < dy * 0.45) dirs.push('drop');
   return dirs;
 }
 

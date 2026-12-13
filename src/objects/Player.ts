@@ -35,6 +35,8 @@ export class Player extends Phaser.Physics.Arcade.Sprite {
   // Es como <Player onKick={...} /> en React: el jugador no conoce a los enemigos,
   // solo avisa "quiero disparar hacia acá" y la escena decide.
   onKickAttempt: ((facing: 1 | -1) => boolean) | null = null;
+  // Tapas de bote: la escena conecta TrashLids.lidAction. Va ANTES que el lodo y la patada.
+  onLidAction: ((justPressed: boolean) => 'held' | 'picked' | 'thrown' | null) | null = null;
 
   // Una tecla por ACCIÓN (izquierda, derecha, saltar, lanzar). Cuál tecla es
   // cada una lo decide la configuración de controles (src/input/controls.ts).
@@ -50,6 +52,10 @@ export class Player extends Phaser.Physics.Arcade.Sprite {
   private lastKickAt = -Infinity;  // para la animación 'kick'
   private landedAt = -Infinity;    // para la pose de aterrizaje
   private celebrating = false;     // nivel terminado: baile de victoria
+  private lastLidThrowAt = -Infinity; // para la animación 'throw-lid'
+  // Lo prende TrashLids mientras el mono carga una tapa: usa las poses "con tapa"
+  carryingLid = false;
+  private dropUntil = -Infinity;   // mientras time < dropUntil, atraviesa la plataforma de abajo
 
   // --- Squash & stretch (solo visual) ---
   // Escala VISUAL, separada de la física. Si escaláramos el sprite directamente,
@@ -70,6 +76,9 @@ export class Player extends Phaser.Physics.Arcade.Sprite {
   static readonly THROW_ANIM_TIME = 200; // ms que se ve la pose de lanzar
   static readonly HURT_ANIM_TIME = 400;  // ms que se ve la pose de golpe
   static readonly LAND_ANIM_TIME = 90;   // ms que se ve agachado al aterrizar
+  // Bajar de una plataforma: cuánto tiempo la ignora. Alcanza para atravesarla
+  // (24 px) pero no para pasarse también la de abajo (está a 120 px).
+  static readonly DROP_TIME = 220;
 
   constructor(scene: Phaser.Scene, x: number, y: number) {
     super(scene, x, y, Player.TEXTURE);
@@ -115,6 +124,7 @@ export class Player extends Phaser.Physics.Arcade.Sprite {
     this.controls.update(); // leer teclado y control UNA vez por frame
     this.handleMovement();
     this.handleJump();
+    this.handleDrop(time);
     this.handleShooting(time);
     this.cleanupShots(time);
     this.updateAnimation(time);
@@ -143,6 +153,19 @@ export class Player extends Phaser.Physics.Arcade.Sprite {
     }
   }
 
+  // ↓ estando parado en una plataforma: la atraviesa y cae al piso de abajo.
+  // La escena pregunta isDroppingThrough() en el collider con las plataformas.
+  private handleDrop(time: number) {
+    if (time < this.dropUntil || !this.isOnGround() || !this.controls.wantsDrop()) return;
+    if (this.controls.isDown('jump')) return; // saltar tiene prioridad
+    this.dropUntil = time + Player.DROP_TIME;
+    this.setVelocityY(60); // un empujoncito hacia abajo para despegarse
+  }
+
+  isDroppingThrough(time: number) {
+    return time < this.dropUntil;
+  }
+
   private handleJump() {
     // Solo salta si está en el piso. JustDown evita saltos en bucle.
     if (this.controls.justPressed('jump') && this.isOnGround()) {
@@ -153,6 +176,13 @@ export class Player extends Phaser.Physics.Arcade.Sprite {
   }
 
   private handleShooting(time: number) {
+    // Tapa de bote: tomarla, cargarla (no sale lodo) o lanzarla
+    const lid = this.onLidAction?.(this.controls.justPressed('shoot')) ?? null;
+    if (lid) {
+      if (lid !== 'held') this.nextShotAt = time + Player.SHOT_COOLDOWN * 2; // que no salga lodo pegado
+      if (lid === 'thrown') this.lastLidThrowAt = time;                      // pose de lanzar la tapa
+      return;
+    }
     // isDown + cooldown = disparo continuo dejando la tecla presionada.
     if (this.controls.isDown('shoot') && time >= this.nextShotAt) {
       if (this.onKickAttempt?.(this.facing)) {
@@ -245,8 +275,9 @@ export class Player extends Phaser.Physics.Arcade.Sprite {
   // no guarda nada, solo mira el estado actual. Si no hay arte real, no hace nada.
   private updateAnimation(time: number) {
     const onGround = this.isOnGround();
-    const anim =
+    let anim =
       time - this.lastHurtAt < Player.HURT_ANIM_TIME ? 'hurt'
+      : time - this.lastLidThrowAt < Player.THROW_ANIM_TIME ? 'throw-lid'
       : this.celebrating && onGround && this.body.velocity.x === 0 ? 'victory'
       : time - this.lastKickAt < Player.THROW_ANIM_TIME ? 'kick'
       : time - this.lastThrowAt < Player.THROW_ANIM_TIME ? 'throw'
@@ -254,11 +285,16 @@ export class Player extends Phaser.Physics.Arcade.Sprite {
       : time - this.landedAt < Player.LAND_ANIM_TIME ? 'land'
       : this.body.velocity.x !== 0 ? 'walk'
       : 'idle';
+    // Cargando una tapa: las mismas acciones, pero con sus poses "con tapa"
+    if (this.carryingLid) {
+      const withLid: Record<string, string> = { idle: 'idle-lid', land: 'idle-lid', walk: 'walk-lid', jump: 'jump-lid', fall: 'fall-lid' };
+      if (withLid[anim] && this.scene.anims.exists(animKey(Player.TEXTURE, withLid[anim]))) anim = withLid[anim];
+    }
     // Solo se cambia si es otra animación: si no, las de una sola vuelta
     // (saltar, caer, golpe) volverían a empezar en cada frame.
     const key = animKey(Player.TEXTURE, anim);
     if (this.anims.currentAnim?.key !== key) playIfExists(this, key);
-    this.anims.timeScale = anim === 'walk' ? this.speedBoost : 1; // con refresco, las patitas van más rápido
+    this.anims.timeScale = anim === 'walk' || anim === 'walk-lid' ? this.speedBoost : 1; // con refresco, las patitas van más rápido
   }
 
   // ---------- Squash & stretch ----------

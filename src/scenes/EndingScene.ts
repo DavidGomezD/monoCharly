@@ -45,7 +45,7 @@ export class EndingScene extends CutsceneScene {
     this.pad = new PadButtons(this);
 
     addAlleyBackground(this);
-    this.add.tileSprite(0, FLOOR_Y, width, 24, 'platform').setOrigin(0, 0);
+    // Sin tabla de piso: los personajes se paran en la banqueta del fondo (igual que en el juego)
     stopMusic(this); // silencio después de la pelea; la música regresa con el carro
 
     this.setupStage();

@@ -32,11 +32,19 @@ export class InputSource {
   private down = new Set<Action>();
   private padPrev = new Set<Action>();
   private just = new Set<Action>();
+  // Toques rapidísimos: si la tecla se presiona y se suelta dentro del mismo frame,
+  // Phaser borra su JustDown al soltarla. Con el evento 'down' lo "anotamos" igual.
+  private tapped = new Set<Action>();
+  private drop = false;
+  // ↓ para bajar de una plataforma: tecla fija (no se configura en la pausa)
+  private readonly downKey: Phaser.Input.Keyboard.Key;
 
   constructor(scene: Phaser.Scene, padIndex = 0) {
     this.scene = scene;
     this.padIndex = padIndex;
     this.keys = createActionKeys(scene.input.keyboard!);
+    this.listenTaps();
+    this.downKey = scene.input.keyboard!.addKey(Phaser.Input.Keyboard.KeyCodes.DOWN);
   }
 
   // Una vez por frame, ANTES de preguntar nada
@@ -53,9 +61,24 @@ export class InputSource {
       const key = this.keys[id];
       if (key.isDown || padNow.has(id)) this.down.add(id);
       // Teclado: JustDown (no se pierde un toque rapidísimo). Control: comparar con el frame anterior.
-      if (Phaser.Input.Keyboard.JustDown(key) || (padNow.has(id) && !this.padPrev.has(id))) this.just.add(id);
+      const tap = this.tapped.has(id);
+      if (Phaser.Input.Keyboard.JustDown(key) || tap || (padNow.has(id) && !this.padPrev.has(id))) this.just.add(id);
     }
+    this.tapped.clear();
     this.padPrev = padNow;
+
+    // Bajar de la plataforma: ↓, cruceta abajo, stick bien abajo o stick táctil muy abajo
+    const padDrop = !!pad && (isPadButtonDown(pad, PAD.DOWN) || (pad.leftStick.y > 0.7 && Math.abs(pad.leftStick.x) < 0.5));
+    this.drop = this.downKey.isDown || padDrop || touchDown('drop');
+  }
+
+  // ¿Está pidiendo bajar de la plataforma? (se puede mantener para bajar varios pisos)
+  wantsDrop() {
+    return this.drop;
+  }
+
+  private listenTaps() {
+    for (const { id } of ACTIONS) this.keys[id].on('down', () => this.tapped.add(id));
   }
 
   isDown(action: Action) {
@@ -71,6 +94,7 @@ export class InputSource {
     const keyboard = this.scene.input.keyboard!;
     for (const key of Object.values(this.keys)) keyboard.removeKey(key);
     this.keys = createActionKeys(keyboard);
+    this.listenTaps();
     this.down.clear();
     this.just.clear();
   }

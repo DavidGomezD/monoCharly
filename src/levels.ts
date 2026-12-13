@@ -91,14 +91,16 @@ export const LEVELS: LevelData[] = [
   },
   {
     name: 'Pilares',
+    // Huecos de 4 columnas (96 px) entre pilares del mismo piso: con 2 columnas
+    // el mono (43 px de ancho a CHAR_SCALE) casi no cabía y no se podía bajar.
     platforms: [
       { x: 0, y: 26, width: 48 },
-      { x: 4, y: 21, width: 12 },
+      { x: 3, y: 21, width: 11 },
       { x: 18, y: 21, width: 12 },
-      { x: 32, y: 21, width: 12 },
-      { x: 0, y: 16, width: 10 },
-      { x: 12, y: 16, width: 24 },
-      { x: 38, y: 16, width: 10 },
+      { x: 34, y: 21, width: 11 },
+      { x: 0, y: 16, width: 9 },
+      { x: 13, y: 16, width: 22 },
+      { x: 39, y: 16, width: 9 },
       { x: 6, y: 11, width: 12 },
       { x: 30, y: 11, width: 12 },
       { x: 18, y: 6, width: 12 }
