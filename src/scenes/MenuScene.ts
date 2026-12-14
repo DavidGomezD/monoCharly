@@ -32,15 +32,9 @@ export class MenuScene extends Phaser.Scene {
 
     this.addLogo(width);
 
-    // El protagonista y un perro de cada raza, como "elenco"
-    const castY = height * 0.5;
-    this.add.image(width / 2 - 150, castY, 'monkey').setScale(2);
-    THEME.dogs.forEach((dog, i) => {
-      this.add.image(width / 2 + 10 + i * 80, castY + 8, `dog-${dog.id}`).setScale(1.6).setFlipX(true);
-    });
 
     const press = this.add
-      .text(width / 2, height * 0.68, touch ? THEME.texts.touch.pressStart : THEME.texts.pressStart, {
+      .text(width / 2, height * 0.62, touch ? THEME.texts.touch.pressStart : THEME.texts.pressStart, {
         fontFamily: FONT,
         fontSize: '28px',
         color: c.accent
@@ -109,7 +103,8 @@ export class MenuScene extends Phaser.Scene {
   // LOGO del juego (public/assets/ui/logo.png): cae desde arriba con un rebote
   // y luego "respira" muy suave. Si la imagen no cargó, se usa el título en texto.
   private addLogo(width: number) {
-    const y = 140;
+    // Sin elenco debajo: el logo queda más centrado en la mitad de arriba
+    const y = Math.round(this.scale.height * 0.33);
     if (!this.textures.exists('logo')) {
       this.add
         .text(width / 2, y, THEME.title, {

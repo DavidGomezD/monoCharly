@@ -122,7 +122,8 @@ export class Enemy extends Phaser.Physics.Arcade.Sprite {
     // Aturdido por una tapa de bote: quieto, con estrellitas girando
     if (time < this.stunUntil) {
       this.setVelocityX(0);
-      this.anims.pause();
+      // Con arte: se tambalea (cuadros 15-16). Sin arte: se queda congelado.
+      if (!playIfExists(this, animKey(this.dogTexture, 'stunned'))) this.anims.pause();
       this.stars?.setPosition(this.x, this.body.top - 2).setAngle(Math.sin(time / 120) * 15);
       return;
     }
@@ -336,6 +337,7 @@ export class Enemy extends Phaser.Physics.Arcade.Sprite {
     this.emit('defeated', true);
     this.disableBody(false, false);
     this.anims.stop();
+    playIfExists(this, animKey(this.dogTexture, 'defeated')); // pose de golpeado
     this.clearTint();
     this.scene.tweens.add({
       targets: this,

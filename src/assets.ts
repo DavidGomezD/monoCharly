@@ -53,8 +53,12 @@ const range = (from: number, to: number) => Array.from({ length: to - from + 1 }
 // y 52 de ancho por el bulldog.
 //   0-2 caminar · 3 poco lodo · 4 mucho lodo · 5 atrapado en la bola · 6-8 bola rodando
 const DOG_FRAME = { frameWidth: 52, frameHeight: 44 };
+// Hoja de cada perro (18 cuadros de 52x44):
+//   0-2 caminar (versión anterior, ya no se usa) · 3-4 con lodo · 5 bola con su cara · 6-8 bola rodando
+//   9-14 caminar (ciclo de 6, hecho con Gemini: docs/arte/perro-<raza>-caminar.jpg)
+//   15-16 aturdido (tapa de bote) · 17 golpeado, sale volando (docs/arte/perro-<raza>-aturdido.jpg)
 const dogAnims: AnimDef[] = [
-  { name: 'walk', frames: [0, 1, 2, 1], frameRate: 8, repeat: -1 }, // ida y vuelta: ciclo suave con 3 cuadros
+  { name: 'walk', frames: range(9, 14), frameRate: 12, repeat: -1 },
   // El enemigo tiene 3 etapas de lodo antes de ser bola (Enemy.MAX_MUD = 4);
   // el arte trae 2, así que la 2 y la 3 comparten cuadro.
   { name: 'mud1', frames: [3], frameRate: 1, repeat: 0 }, // poco lodo
@@ -62,7 +66,8 @@ const dogAnims: AnimDef[] = [
   { name: 'mud3', frames: [4], frameRate: 1, repeat: 0 }, // casi bola
   { name: 'trapped', frames: [5], frameRate: 1, repeat: 0 }, // bola con la cara de SU raza
   { name: 'roll', frames: range(6, 8), frameRate: 14, repeat: -1 },
-  { name: 'defeated', frames: [0], frameRate: 1, repeat: 0 } // no hay pose propia: sale volando caminando
+  { name: 'stunned', frames: [15, 16], frameRate: 3, repeat: -1 }, // tambaleándose (las estrellitas las pone Enemy)
+  { name: 'defeated', frames: [17], frameRate: 1, repeat: 0 }      // sale volando con cara de dolor
 ];
 
 export const SPRITESHEETS: SpriteSheetAsset[] = [
@@ -164,6 +169,16 @@ export const SPRITESHEETS: SpriteSheetAsset[] = [
 
 export const IMAGES: ImageAsset[] = [
   { key: 'platform', file: 'assets/tiles/platform.png', enabled: true },        // 125x24, se repite a lo ancho (docs/arte/plataforma-original.jpg)
+  // Más diseños de plataforma (ver PLATFORM_STYLES en systems/LevelBuilder.ts)
+  { key: 'platform-wood', file: 'assets/tiles/platform-wood.png', enabled: true }, // 119x32: andamio de madera con tubería (docs/arte/plataforma-madera-original.jpg)
+  { key: 'platform-crates', file: 'assets/tiles/platform-crates.png', enabled: true }, // 87x32: tarimas con huacales de fruta (docs/arte/plataforma-cajas-original.jpg)
+  { key: 'platform-awning', file: 'assets/tiles/platform-awning.png', enabled: true }, // 78x30: toldo de tienda a rayas (docs/arte/plataforma-toldo-original.jpg)
+  { key: 'platform-brick', file: 'assets/tiles/platform-brick.png', enabled: true }, // 146x28: ladrillo con remate de piedra y graffiti (docs/arte/plataforma-ladrillo-original.jpg)
+  { key: 'platform-cornice', file: 'assets/tiles/platform-cornice.png', enabled: true }, // 144x28: cornisa de concreto con tubo de cobre y cables (docs/arte/plataforma-cornisa-original.jpg)
+  // Remates de las orillas de la cornisa, 57x29 (docs/arte/plataforma-cornisa-remates-original.jpg)
+  { key: 'platform-cornice-left', file: 'assets/tiles/platform-cornice-left.png', enabled: true },
+  { key: 'platform-cornice-right', file: 'assets/tiles/platform-cornice-right.png', enabled: true },
+  { key: 'platform-fireescape', file: 'assets/tiles/platform-fireescape.png', enabled: true }, // 125x46: escalera de incendio (con barandal) (docs/arte/plataforma-escalera-incendio-original.jpg)
   { key: 'background', file: 'assets/backgrounds/alley.png', enabled: true },   // 1152x648, ventanas apagadas (docs/arte/fondo-original.jpg)
   { key: 'boss-spike', file: 'assets/sprites/boss-spike.png', enabled: true },   // 24x14 púa del collar, apunta a la derecha (docs/arte/puas-polvo-original.jpg)
   { key: 'boss-wave', file: 'assets/sprites/boss-wave.png', enabled: true },     // 52x24 onda de polvo del salto, corre a la derecha
