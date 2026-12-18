@@ -108,7 +108,7 @@ export const THEME = {
 
     // Diálogos de la introducción (IntroScene). Edítalos aquí sin tocar la escena.
     intro: {
-      terrier1: '¡Oye, tú! ¡Bájale a tu desmadre!',
+      terrier1: '¡Oye, tú! ¡Bájale a tu relajo!',
       charly1: 'No tengo su tiempo.',
       terrier2: '¿Ah, no? ¡Muchachos!',
       charly2: '¡Mi defensa!',
