@@ -4,6 +4,7 @@ import { BODY, CHAR_SCALE, FONT } from '../constants';
 import { DogBreed, THEME } from '../theme';
 import { fitBody, placeOnFeet, playIfExists } from './spriteUtils';
 import { playSfx } from '../systems/sfx';
+import { CHARACTER_DEPTH, jumpFx } from '../systems/jumpFx';
 
 // El enemigo: un perro callejero de raza al azar.
 // Estados (una "máquina de estados"):
@@ -78,6 +79,8 @@ export class Enemy extends Phaser.Physics.Arcade.Sprite {
     this.dogTexture = `dog-${breed.id}`;
     scene.add.existing(this);
     scene.physics.add.existing(this);
+    // Capa de personajes: arriba del fondo, para que el polvo del salto quede DETRÁS de ellos
+    this.setDepth(CHARACTER_DEPTH);
     this.setScale(CHAR_SCALE); // más grande en pantalla; la caja crece igual
     fitBody(this, BODY.ENEMY.width, BODY.ENEMY.height);
     placeOnFeet(this, x, y); // (x, y) son los PIES, igual que el jugador
@@ -156,7 +159,10 @@ export class Enemy extends Phaser.Physics.Arcade.Sprite {
 
     // Saltar de vez en cuando (no si trae lodo encima)
     if (onGround && this.mud === 0 && time >= this.nextDecisionAt) {
-      if (Math.random() < Enemy.JUMP_CHANCE) this.setVelocityY(-Enemy.JUMP_FORCE);
+      if (Math.random() < Enemy.JUMP_CHANCE) {
+        this.setVelocityY(-Enemy.JUMP_FORCE);
+        jumpFx(this.scene, this, 0.85);
+      }
       this.nextDecisionAt = time + Phaser.Math.Between(1500, 3000);
     }
 

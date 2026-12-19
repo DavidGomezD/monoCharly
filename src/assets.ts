@@ -144,6 +144,17 @@ export const SPRITESHEETS: SpriteSheetAsset[] = [
     anims: []
   },
   {
+    // Efecto de salto (docs/arte/efecto-salto-original.jpeg, hecho con Gemini): anillo de aire,
+    // nubes de polvo y líneas de velocidad. 6 cuadros de 192x214 al DOBLE de tamaño: se
+    // dibuja a escala 0.5 (más grande para el jefe sin que se vea borroso).
+    key: 'jump-dust',
+    file: 'assets/sprites/jump-dust.png',
+    frameWidth: 192,
+    frameHeight: 214,
+    enabled: true,
+    anims: [{ name: 'puff', frames: range(0, 5), frameRate: 20, repeat: 0 }]
+  },
+  {
     // JEFE: dóberman con collar de púas. Hoja de 10 cuadros (5x2) mirando a la derecha:
     // 0 parado, 1-2 corriendo, 3 raspando el piso, 4 aullando,
     // 5 saltando, 6 sacudiéndose, 7 mareado, 8 golpeado, 9 derrotado

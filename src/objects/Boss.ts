@@ -4,6 +4,7 @@ import { FONT, CHAR_SCALE } from '../constants';
 import { THEME } from '../theme';
 import { fitBody, placeOnFeet, playIfExists } from './spriteUtils';
 import { playSfx } from '../systems/sfx';
+import { jumpFx, landFx } from '../systems/jumpFx';
 
 // JEFE FINAL: el dóberman con collar de púas.
 //
@@ -294,6 +295,7 @@ export class Boss extends Phaser.Physics.Arcade.Sprite {
     const vx = Phaser.Math.Clamp((tb.center.x - this.body.center.x) / t, -520, 520);
     this.setScale(CHAR_SCALE);
     this.setVelocity(vx, vy);
+    jumpFx(this.scene, this, 1.8); // el jefe levanta más polvo
     this.airborne = false;
     this.bossState = 'jump';
     this.facing = vx < 0 ? -1 : 1;
@@ -303,6 +305,7 @@ export class Boss extends Phaser.Physics.Arcade.Sprite {
   private land(time: number) {
     this.setVelocityX(0);
     this.scene.cameras.main.shake(220, 0.014);
+    landFx(this.scene, this, 1.8);
     playSfx(this.scene, 'sfx-bounce');
     const y = this.body.bottom - 10;
     for (const dir of [-1, 1]) {

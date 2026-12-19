@@ -5,6 +5,7 @@ import { fitBody, placeOnFeet, playIfExists } from './spriteUtils';
 import { Action } from '../input/controls';
 import { InputSource } from '../input/InputSource';
 import { playSfx } from '../systems/sfx';
+import { CHARACTER_DEPTH, jumpFx, landFx } from '../systems/jumpFx';
 
 // El jugador: un mono que lanza bolas de lodo.
 // Extiende Arcade.Sprite: ES un sprite con físicas, y además sabe moverse,
@@ -87,6 +88,8 @@ export class Player extends Phaser.Physics.Arcade.Sprite {
     // a la escena (para dibujarlo) y al mundo de físicas (para que tenga body).
     scene.add.existing(this);
     scene.physics.add.existing(this);
+    // Capa de personajes: arriba del fondo, para que el polvo del salto quede DETRÁS de ellos
+    this.setDepth(CHARACTER_DEPTH);
 
     this.setCollideWorldBounds(true);
     this.setScale(CHAR_SCALE); // más grande en pantalla; la caja crece igual
@@ -170,6 +173,7 @@ export class Player extends Phaser.Physics.Arcade.Sprite {
     // Solo salta si está en el piso. JustDown evita saltos en bucle.
     if (this.controls.justPressed('jump') && this.isOnGround()) {
       this.setVelocityY(-Player.JUMP_FORCE);
+      jumpFx(this.scene, this); // líneas de aire y polvito, como caricatura
       this.squash(Player.JUMP_STRETCH.x, Player.JUMP_STRETCH.y);
       playSfx(this.scene, 'sfx-jump');
     }
@@ -308,6 +312,7 @@ export class Player extends Phaser.Physics.Arcade.Sprite {
     if (onGround && !this.wasOnGround && this.lastFallSpeed >= Player.MIN_LAND_SPEED) {
       // Mientras más fuerte la caída, más se aplasta (entre 40% y 100% del efecto)
       const strength = Phaser.Math.Clamp(this.lastFallSpeed / Player.JUMP_FORCE, 0.4, 1);
+      landFx(this.scene, this, 1, strength); // polvito y rayitas de impacto
       this.squash(
         1 + (Player.LAND_SQUASH.x - 1) * strength,
         1 + (Player.LAND_SQUASH.y - 1) * strength
